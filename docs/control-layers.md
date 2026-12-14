@@ -44,14 +44,14 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Kontroluje:**
 - každé issue odkazuje na vlastní slice s cílem, specifikací, plánem, úkoly, testy a kritérii hotovo;
-- rozsah cyklu nepřekračuje 5 issues a práce coding agenta nepřekračuje 20 úkolů včetně převzatých komentářů;
+- rozsah cyklu respektuje měkké limity orchestrátora 5 implementačních issues a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; při dosažení limitu byl vlastník informován;
 - README/AGENTS/Copilot instructions/intent/architektura/ADR/testovací strategie popisují aktuální pravdu a nejsou vzájemně rozporné;
 - nová rozhodnutí jsou zaznamenaná jako ADR před závislou implementací a změněné scope má schválení;
 - dokumentace nezaměňuje pozdější fázi za součást první verze.
 
 **Výstup:** checklist požadavků, seznam chybějících/rozporných dokumentů, kontrola limitů issue/úkolů a verdikt.
 
-**Blokující nález:** chybí slice pro implementační issue; prekročený limit; nezdokumentované rozhodnutí; instrukce nutí agenta začít od nuly nebo ignorovat intent; nepopsaná změna produktu či testovacích bran.
+**Blokující nález:** chybí slice pro implementační issue; pokračování po dosažení měkkého limitu bez informování a schválení vlastníka; nezdokumentované rozhodnutí; instrukce nutí agenta začít od nuly nebo ignorovat intent; nepopsaná změna produktu či testovacích bran.
 
 ## Protokol nálezů a rozhodnutí
 

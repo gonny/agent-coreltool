@@ -13,4 +13,4 @@
 
 ## Důsledky
 
-Dokumentační základ může vzniknout a být zkontrolován před prvním issue, aniž by se obcházela pravidla pro implementaci. Limity 5 issues na cyklus a 20 úkolů GitHub coding agenta se vztahují na implementační práci podle ADR-0008.
+Dokumentační základ může vzniknout a být zkontrolován před prvním issue, aniž by se obcházela pravidla pro implementaci. Limity 5 issues na cyklus a 20 úkolů GitHub coding agenta se vztahují na implementační práci podle ADR-0008. (Toto tvrzení o rozsahu limitů nahrazuje ADR-0012 ze 2026-12-14: limit 20 úkolů platí pro GitHub coding agenta bez ohledu na druh práce.)

@@ -15,5 +15,6 @@ ADR zaznamenávají důvody a neměnné hranice projektu. Změnu přijatého roz
 | [0009](0009-prvni-slice-linie-a-ukladani.md) | První slice zahrnuje linii našití a neukládá; částečně nahrazuje 0004/0006. Schválené instrukce AGENTS byly aktivovány v dokumentační větvi. |
 | [0010](0010-chybove-stavy-prvni-slice.md) | **Přijato:** chybové stavy a ochranu otevřených dokumentů schválil vlastník Jan Šnobl dne 2026-12-13. |
 | [0011](0011-pripravne-prace-bez-issue.md) | **Přijato:** přípravné a dokumentační práce schválené vlastníkem nevyžadují issue ani slice; upřesňuje 0001 a 0008. Schválil vlastník Jan Šnobl dne 2026-12-13. |
+| [0012](0012-mekke-limity-orchestratora.md) | **Přijato:** limity 5 implementačních issues a 20 úkolů GitHub coding agenta jsou měkké limity orchestrátora; nahrazuje část ADR-0008 o limitech. Schválil vlastník Jan Šnobl dne 2026-12-14. |
 
-ADR 0001–0011 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení ADR-0010 samo neznamená schválení celého slice 001 ani lidské review nebo merge dokumentačního PR; tyto kroky zůstávají předpokladem prvního issue.
+ADR 0001–0012 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení ADR-0010 samo neznamená schválení celého slice 001 ani lidské review nebo merge dokumentačního PR; tyto kroky zůstávají předpokladem prvního issue.

@@ -1,6 +1,6 @@
 # `AGENTS.md` pro agent-coreltool
 
-**Stav: aktivní instrukční soubor. Obsah schválil vlastník Jan Šnobl; aktivace probíhá tímto PR do repozitáře.**
+**Stav: aktivní instrukční soubor. Obsah i aktuální znění schválil vlastník Jan Šnobl, naposledy 2026-12-14; aktivace probíhá tímto PR do repozitáře.**
 
 ## Účel a vlastnictví
 
@@ -40,7 +40,7 @@ Závazné detaily a výjimky hledej v `docs/intent.md` a odpovídajících ADR; 
 - Nejasnost není povolení k odhadu. Uveď, co je známo, co je předpoklad a které konkrétní rozhodnutí chybí; zastav závislou práci a polož vlastníkovi cílenou otázku.
 - Každá GitHub issue musí odkazovat na vlastní `docs/slices/<id>-*.md` se specifikací, plánem, úkoly, testy, hranicemi a měřitelnými kritérii hotovo. Před implementací ověř, že slice je schválený a odpovídá issue i komentářům.
 - Výjimka pro přípravné práce: dokumentační základ, ADR, instrukce pro agenty a kontrolní vrstvy schválené vlastníkem vznikají před prvním issue a issue ani slice nevyžadují. Issue a slice jsou povinné pro implementaci a změny chování produktu. Kdekoli tento soubor nebo související dokumentace uvádí issue či slice jako povinný vstup, podmínku nebo kritérium, u přípravných a dokumentačních prací schválených vlastníkem se místo nich použije vlastníkem schválený rozsah práce; tato výjimka má přednost před obecnými formulacemi.
-- V jednom cyklu je nejvýše 5 issues a nejvýše 20 úkolů GitHub coding agenta včetně úkolů převzatých z komentářů. Překročení znamená zastavit a znovu rozdělit/plánovat, nikoli limit ignorovat.
+- Limity cyklu jsou měkký limit orchestrátora: nejvýše 5 implementačních issues v jednom cyklu a nejvýše 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně úkolů převzatých z komentářů; lokální práce Hermese se do limitu nepočítá. Při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci znovu rozdělí a naplánuje.
 - Aktualizuj odpovídající dokumentaci a slice, pokud existuje, spolu s chováním. Dokumentace nesmí tvrdit, že plánovaný test nebo budoucí funkce již existují.
 
 ## Kdy se zastavit a zeptat
@@ -51,7 +51,7 @@ Zastav změnu a požádej o lidské rozhodnutí, pokud:
 - je třeba vybrat výrobní profil/hodnotu, rozměrové pravidlo, chování při kolizi, obnovu po chybě nebo jiné produktové chování, které zdroje neurčují;
 - řešení vyžaduje novou veřejnou integraci/AI transport, závislost, architekturu či API volbu s dopadem na uživatele, bezpečnost nebo budoucí kompatibilitu;
 - další krok by mohl přepsat zákaznický originál či výstup, změnit produkční/Corel stav, vyžadovat licenci, odhalit citlivá data nebo vyvolat nevratný externí účinek;
-- úkol překračuje limity 5 issues / 20 úkolů, nebo rozšiřuje první slice o grafiku, preflight, výrobní prvky, export či předání;
+- úkol překračuje měkké limity 5 implementačních issues / 20 úkolů GitHub coding agenta bez informování a schválení vlastníka, nebo rozšiřuje první slice o grafiku, preflight, výrobní prvky, export či předání;
 - potřebné ověření nelze provést. Označ jej jako neprovedené/blocked, ne jako zelené.
 
 Nezastavuj se kvůli běžné implementační volbě, kterou jednoznačně určuje existující kód a schválené konvence. Pokud je bezpečný, úzce vymezený postup zřejmý, pokračuj v rozsahu a zaznamenej důkaz.

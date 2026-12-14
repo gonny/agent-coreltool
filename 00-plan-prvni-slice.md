@@ -11,7 +11,7 @@ První funkční slice založí nový dokument v CorelDRAW 2024 na licencovaném
 - Port pro práci s dokumentem a Windows/CorelDRAW 2024 adaptér přes 64bit CPython COM.
 - Vytvoření nového dokumentu a linie našití (obdélník 1,5 mm od okraje, přerušovaná hairline bez radiusu); bez ukládání a bez volby cílové cesty podle ADR-0009.
 - Jednotkové testy domény, testy kontraktu portu, falešný COM adaptér a Windows integrační test.
-- Issue slice dokumentace se specifikací, plánem, úkoly a definicí hotovo; maximálně 5 issues a celkem nejvýše 20 úkolů pro GitHub coding agenta včetně převzatých komentářů.
+- Issue slice dokumentace se specifikací, plánem, úkoly a definicí hotovo; měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením.
 
 ## Mimo rozsah / ne-cíle
 
@@ -44,7 +44,7 @@ První funkční slice založí nový dokument v CorelDRAW 2024 na licencovaném
 - Nejednoznačné jednotky/rozměry: interně používat jednoznačný typ a převody, odmítnout neúplné nebo neplatné rozměry; rozměry výrobního profilu nikdy nenechávat odhadovat AI.
 - Přetečení rozsahu na další výrobní prvky: kromě schválené linie je držet mimo rozsah; vyžadují vlastní slice.
 - Vývojové testy nedokážou prokázat skutečnou kompatibilitu s CorelDRAW: označit Windows integrační test jako povinnou uvolňovací bránu, ne jako lokální předpoklad.
-- Příliš mnoho práce pro coding agenta: nejvýše 5 issues na cyklus a 20 úkolů včetně komentářů, rozdělit nebo zastavit a znovu naplánovat.
+- Příliš mnoho práce pro coding agenta: měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci rozdělit a znovu naplánovat.
 
 ## Kritéria hotovo
 

@@ -7,7 +7,7 @@
 
 - Před prvním issue vznikne a zkontroluje společná dokumentační základna uvedená v ADR-0001.
 - Implementační práce a změny chování produktu se dělí na úzká, specifikovaná issue slice, každé s vlastními dokumenty a testy. Přípravné a dokumentační práce schválené vlastníkem issue ani slice nevyžadují; řídí se vlastníkem schváleným rozsahem.
-- Nejvýše 5 issues v jednom cyklu a nejvýše 20 úkolů pro GitHub coding agenta včetně komentářů, které může převzít. Překročení znamená rozdělit/plánovat znovu, nikoli limit ignorovat.
+- Nejvýše 5 issues v jednom cyklu a nejvýše 20 úkolů pro GitHub coding agenta včetně komentářů, které může převzít. Překročení znamená rozdělit/plánovat znovu, nikoli limit ignorovat. (Tuto část nahrazuje ADR-0012 ze 2026-12-14: limity jsou měkké limity orchestrátora.)
 - Implementační agent není jediná kontrolní autorita. Oddělené kontrolní role zkontrolují testy, soulad kódu a výstupů s architekturou/ADR/invarianty a dokumentaci/slice.
 - Po nezávislých kontrolách je povinné doložené lidské review a výslovné schválení před merge. @copilot může pomoci s review; merge smí technicky provést jen tehdy, pokud to podporuje právě používaný režim, oprávnění a pravidla repozitáře, a až po lidském schválení. Jinak merge provede oprávněný člověk. Agent nemůže lidské schválení nahradit. Automatické obcházení lidské kontroly není součástí politiky.
 - Uživatel spouští pouze integrační testy, případně ani ty; rutinní doménové/falešné testy má vykonávat automatizované prostředí.

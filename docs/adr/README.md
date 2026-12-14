@@ -11,8 +11,9 @@ ADR zaznamenávají důvody a neměnné hranice projektu. Změnu přijatého roz
 | [0005](0005-platforma-a-integrace.md) | Windows, CorelDRAW 2024, 64bit CPython/COM; Python 3.13 nebo 3.12 podle závislostí; vývoj bez CorelDRAW. |
 | [0006](0006-vyrobni-profily.md) | Vlastníkem určený první profil `etiketou-30x40` v1: šířka 30 mm, výška 40 mm, na výšku; hodnoty se neodhadují. |
 | [0007](0007-ochrana-souboru.md) | Zákaznický originál se nikdy nepřepisuje; existující výstup pouze s výslovným povolením. |
-| [0008](0008-agentni-sdlc.md) | Agentní práce má dokumentované issue slice, limity, testy a nezávislou lidskou kontrolu. |
+| [0008](0008-agentni-sdlc.md) | Implementační agentní práce má dokumentované issue slice, limity, testy a nezávislou lidskou kontrolu; přípravné práce schválené vlastníkem issue nevyžadují. |
 | [0009](0009-prvni-slice-linie-a-ukladani.md) | První slice zahrnuje linii našití a neukládá; částečně nahrazuje 0004/0006. Schválené instrukce AGENTS byly aktivovány v dokumentační větvi. |
 | [0010](0010-chybove-stavy-prvni-slice.md) | **Přijato:** chybové stavy a ochranu otevřených dokumentů schválil vlastník Jan Šnobl dne 2026-12-13. |
+| [0011](0011-pripravne-prace-bez-issue.md) | **Přijato:** přípravné a dokumentační práce schválené vlastníkem nevyžadují issue ani slice; upřesňuje 0001 a 0008. Schválil vlastník Jan Šnobl dne 2026-12-13. |
 
-ADR 0001–0010 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení ADR-0010 samo neznamená schválení celého slice 001 ani lidské review nebo merge dokumentačního PR; tyto kroky zůstávají předpokladem prvního issue.
+ADR 0001–0011 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení ADR-0010 samo neznamená schválení celého slice 001 ani lidské review nebo merge dokumentačního PR; tyto kroky zůstávají předpokladem prvního issue.

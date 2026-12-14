@@ -7,6 +7,7 @@
 
 - Lidská rozhodnutí a jejich důvody se zaznamenávají v gitu jako dokumentace a ADR.
 - Před prvním GitHub issue musí být připraveny a zkontrolovány: intent, architektura, ADR, strategie testování, `.github/copilot-instructions.md` a `AGENTS.md`.
+- Přípravné a dokumentační práce schválené vlastníkem (dokumentační základ, ADR, instrukce pro agenty, kontrolní vrstvy) proto issue ani slice nevyžadují; issue a slice jsou povinné pro implementaci a změny chování produktu. Upřesnění schválil vlastník 2026-12-13.
 - Každé issue má vlastní dokumentační slice obsahující specifikaci, plán, úkoly, kritéria hotovo, testy a odkazy na rozhodnutí.
 - Nové nebo změněné produktové/architektonické rozhodnutí se zaznamená ADR; nevyřešená klíčová nejasnost znamená zastavit závislou práci a zeptat se vlastníka.
 

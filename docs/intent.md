@@ -62,4 +62,4 @@ Mimo první verzi jsou bezpečná zóna, spadávka, automatické umístění gra
 - Grafiku potvrzuje operátor; automatizace na toto potvrzení navazuje, nenahrazuje je.
 - Rizikové operace jsou bezpečné při chybě nebo kolizi souboru.
 - Výstupy lze ověřovat automaticky tam, kde to dává smysl, a skutečnou CorelDRAW kompatibilitu na licencovaném Windows počítači.
-- Každá změna má přiměřeně úzký issue slice, testy a dokumentaci.
+- Každá implementační změna má přiměřeně úzký issue slice, testy a dokumentaci; přípravné a dokumentační práce schválené vlastníkem issue ani slice nevyžadují.

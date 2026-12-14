@@ -6,7 +6,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Účel:** Ověřit, že testy skutečně měří chování definované specifikací a že jsou spuštěné ve správném prostředí.
 
-**Vstupy:** issue slice a kritéria hotovo; `docs/testing.md`; diff testů a aplikace; testovací příkazy, surový výstup/CI výsledek; případně důkazy Windows/Corel integračního běhu.
+**Vstupy:** issue slice a kritéria hotovo, u přípravných a dokumentačních prací schválených vlastníkem místo nich vlastníkem schválený rozsah a kritéria hotovo; `docs/testing.md`; diff testů a aplikace; testovací příkazy, surový výstup/CI výsledek; případně důkazy Windows/Corel integračního běhu.
 
 **Kontroluje:**
 - pokrytí kritérií a významných hranic (v první slice profil `etiketou-30x40` v1, šířka 30 mm, výška 40 mm, na výšku dle ADR-0006; předepsaná geometrie a vlastnosti linie, neplatný/nejednoznačný profil, absence ukládání i při selhání COM, nejistý výsledek a ochrana cizích dokumentů podle slice 001); konkrétní vzorek čárek ADR neurčuje; test kolize až u samostatného pozdějšího slice ukládání;
@@ -22,7 +22,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Účel:** Nezávisle posoudit, zda změněný kód i výstupy odpovídají schválenému záměru a hranicím.
 
-**Vstupy:** `docs/intent.md`, `docs/architecture.md`, index a dotčená ADR, issue slice, diff kódu/konfigurace, výstupní artefakty a integrační evidence.
+**Vstupy:** `docs/intent.md`, `docs/architecture.md`, index a dotčená ADR, issue slice, u přípravných prací vlastníkem schválený rozsah, diff kódu/konfigurace, výstupní artefakty a integrační evidence.
 
 **Kontroluje:**
 - směr závislostí (doména neimportuje COM/transport/UI; COM je adaptér za portem);
@@ -40,7 +40,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Účel:** Zajistit, že plán, issue, implementace a dokumentace zůstávají synchronizované a agent dostává rozhodnutí do kontextu.
 
-**Vstupy:** povinné předpracovní dokumenty, ADR, slice dokument a GitHub issue/komentáře, diff kódu a docs, seznam issues a úkolů aktuálního cyklu.
+**Vstupy:** povinné předpracovní dokumenty, ADR, slice dokument a GitHub issue/komentáře, u přípravných prací vlastníkem schválený rozsah, diff kódu a docs, seznam issues a úkolů aktuálního cyklu.
 
 **Kontroluje:**
 - každé issue odkazuje na vlastní slice s cílem, specifikací, plánem, úkoly, testy a kritérii hotovo;
@@ -51,7 +51,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Výstup:** checklist požadavků, seznam chybějících/rozporných dokumentů, kontrola limitů issue/úkolů a verdikt.
 
-**Blokující nález:** chybí slice pro issue; prekročený limit; nezdokumentované rozhodnutí; instrukce nutí agenta začít od nuly nebo ignorovat intent; nepopsaná změna produktu či testovacích bran.
+**Blokující nález:** chybí slice pro implementační issue; prekročený limit; nezdokumentované rozhodnutí; instrukce nutí agenta začít od nuly nebo ignorovat intent; nepopsaná změna produktu či testovacích bran.
 
 ## Protokol nálezů a rozhodnutí
 

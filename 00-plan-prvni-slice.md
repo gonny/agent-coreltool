@@ -1,57 +1,23 @@
 # Plán první dokumentační a implementační slice
 
-## Cíl
+Tento soubor určuje pořadí práce a předpoklady. Závazné produktové rozhodnutí je v ADR, podrobná specifikace a akceptace v [slice 001](docs/slices/001-prvni-stranka.md); tento plán je nenahrazuje.
 
-První funkční slice založí nový dokument v CorelDRAW 2024 na licencovaném Windows počítači, vytvoří jedinou stránku s linií našití podle profilu `etiketou-30x40` v1 (šířka 30 mm, výška 40 mm, na výšku; zdroj [ADR-0006](docs/adr/0006-vyrobni-profily.md)) a vrátí srozumitelný výsledek AI nástroji. Slice dokument neukládá; operátor si jej případně uloží sám a následně ručně vloží, upraví a vizuálně potvrdí grafiku. Původní zákaznický soubor ani existující výstup se nesmí změnit.
+## Cíl a hranice
 
-## Rozsah
+První slice založí nový otevřený dokument s jednou stránkou podle rozměrů zadaných operátorem a s linií našití. Prvním ověřovacím příkladem je 30 × 40 mm, nikoli pevný rozměr nebo povinný profil. Výchozí linii a její změny určuje [ADR-0014](docs/adr/0014-rozmery-z-konverzace.md). Slice neukládá; operátor si dokument případně uloží sám a vloží, upraví i vizuálně potvrdí grafiku ([ADR-0009](docs/adr/0009-prvni-slice-linie-a-ukladani.md)).
 
-- Návrh minimálního doménového požadavku pro rozměr stránky, linii našití a validaci vstupů.
-- Veřejné rozhraní pro AI v přirozeném jazyce; AI nemá pokaždé psát COM skript.
-- Port pro práci s dokumentem a Windows/CorelDRAW 2024 adaptér přes 64bit CPython COM.
-- Vytvoření nového dokumentu a linie našití (obdélník 1,5 mm od okraje, přerušovaná hairline bez radiusu); bez ukládání a bez volby cílové cesty podle ADR-0009.
-- Jednotkové testy domény, testy kontraktu portu, falešný COM adaptér a Windows integrační test.
-- Issue slice dokumentace se specifikací, plánem, úkoly a definicí hotovo; měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením.
+Mimo rozsah jsou profily a jejich správa, bezpečná zóna, spadávka, automatická práce s grafikou, finální technická kontrola, další výrobní prvky, PDF export, předání do výroby a automatické ukládání včetně volby cesty a řešení kolizí. Zákaznický originál se nikdy nepřepisuje a existující výstup pouze s výslovným souhlasem.
 
-## Mimo rozsah / ne-cíle
+## Postup
 
-- Bezpečná zóna, spadávka, design a odhadování jejich hodnot.
-- Vkládání nebo úprava grafiky, její vizuální schválení za člověka, finální technická kontrola, další výrobní prvky a export výrobního PDF.
-- Automatizované ukládání výstupu, volba cesty a řešení kolizí: samostatný pozdější slice.
-- Předání do výrobního programu; jde o pozdější fázi.
-- Přepis zákaznického originálu za jakýchkoli okolností; existující výstup se nepřepisuje bez výslovného souhlasu.
-- Vývoj vyžadující lokálně instalovaný CorelDRAW; vývojové a falešné testy musí běžet i bez něj.
+1. Připravit návrh specifikace [slice 001](docs/slices/001-prvni-stranka.md) ke schválení včetně výslovně označených otevřených otázek. Rozsahy, tolerance, číselný kontrakt a mapování stylu určit před implementací podle ADR-0014; nejasná výrobní a bezpečnostní rozhodnutí předložit vlastníkovi.
+2. **Před prvním implementačním issue:** získat schválení celého slice vlastníkem a začlenit dokumentační základnu včetně `AGENTS.md` do výchozí větve po lidském review. Samostatná schválení ADR-0010, 0009 a 0014 nejsou schválením celého slice. Při podstatné změně specifikace ji znovu předložit ke schválení; orchestrátor rozdělí práci a sleduje měkké limity podle [ADR-0012](docs/adr/0012-mekke-limity-orchestratora.md).
+3. Implementovat doménový požadavek a validaci, aplikační port, přirozenojazyčný vstupní kontrakt a CorelDRAW 2024 COM adaptér. Doménová pravidla nepatří do adaptéru; AI nemá pokaždé generovat COM skript.
+4. Podle [testovací strategie](docs/testing.md) ověřit doménu, kontrakty a falešný adaptér bez CorelDRAW, skutečný adaptér na licencovaném Windows/CorelDRAW 2024 a doložit výsledky včetně chybových cest. Slice nesmí volat ukládání ani vytvářet či měnit výstupní soubor.
+5. Zajistit [nezávislé kontrolní vrstvy](docs/control-layers.md), vyřešit blokující nálezy a aktualizovat dokumentaci. Změny do výchozí větve procházejí PR s doloženým lidským review a výslovným schválením; merge provádí vlastník, pokud výslovně nepověří jiného ([ADR-0013](docs/adr/0013-pr-a-odpovednost-vlastnika.md)).
 
-## Kroky
+## Hlavní rizika a dokončení
 
-1. Před založením issue získat schválení celého slice vlastníkem a začlenit dokumentační základnu včetně `AGENTS.md` do výchozí větve po lidském review: intent, architekturu, ADR, testovací strategii a Copilot instructions. ADR-0010 vlastník schválil 2026-12-13; rozhodnutí o profilu a neukládání jsou přijata v ADR-0006/0009. Schválení těchto rozhodnutí samo neznamená schválení celého slice.
-2. Dokončit a nechat schválit existující návrh slice s kontextem, přesnou specifikací, plánem, úkoly a kritérii hotovo; orchestrátor rozdělí práci a sleduje měkké limity issues a úkolů podle ADR-0012.
-3. Implementovat doménový požadavek na rozměr stránky, linii našití a přirozenojazyčný vstupní kontrakt; neumisťovat doménové rozhodování do COM adaptéru.
-4. Implementovat port a CorelDRAW 2024 adaptér pro 64bit CPython na Windows; rozhraní má vracet výsledek/selhání čitelně pro AI, nikoli vyžadovat od AI generování skriptu.
-5. Ověřit vytvoření otevřeného dokumentu, stránku i geometrii a styl linie; ověřit, že slice nevolá uložení a nevytváří ani nemění výstupní soubor. Kolize a cesta se řeší až v pozdějším slice ukládání.
-6. Spustit doménové a falešné testy bez CorelDRAW v kontejneru; spustit integrační test na licencovaném Windows počítači s CorelDRAW 2024.
-7. Nezávislé kontrolní role zkontrolují testy, soulad kódu/výstupů s architekturou, ADR a invarianty a aktualizaci dokumentace/slice. Změny do výchozí větve procházejí PR. Před merge je povinné doložené finální lidské review a výslovné schválení. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; merge až po vyřešení blokujících nálezů podle ADR-0013.
-
-## Převod návrhu do PR
-
-- Vlastník schválil aktivaci instrukcí a Lenivka jako operátor vložila `AGENTS.md` do pracovní větve. Původní kontroly scratch sady zůstávají zachovány jako historické záznamy.
-- Při přípravě PR ověřit skutečný diff, soulad aktuálních stavů a odkazy nezávislou kontrolou; před merge vyřešit blokující nálezy a doložit lidské review. Samostatně zůstává nutné schválení celého slice vlastníkem před prvním issue.
-
-## Rizika a ošetření
-
-- Rozdíly COM API, bitness nebo verze CorelDRAW: skrýt za port, testovat falešnou implementaci v CI a ověřit konkrétní adaptér na licencovaném CorelDRAW 2024.
-- Přepsání zákaznického souboru či výstupu: první slice neukládá. V pozdějším slice ukládání platí ADR-0007: zákaznický originál nikdy nepřepisovat, kolizi bezpečně zastavit; výslovné povolení je nutné pro přepsání existujícího výstupu.
-- Nejednoznačné jednotky/rozměry: interně používat jednoznačný typ a převody, odmítnout neúplné nebo neplatné rozměry; rozměry výrobního profilu nikdy nenechávat odhadovat AI.
-- Přetečení rozsahu na další výrobní prvky: kromě schválené linie je držet mimo rozsah; vyžadují vlastní slice.
-- Vývojové testy nedokážou prokázat skutečnou kompatibilitu s CorelDRAW: označit Windows integrační test jako povinnou uvolňovací bránu, ne jako lokální předpoklad.
-- Příliš mnoho práce pro coding agenta: měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci rozdělit a znovu naplánovat.
-
-## Kritéria hotovo
-
-- Dokumentační předpoklady jsou verzované a vzájemně konzistentní; každé issue odkazuje na schválený slice dokument.
-- Přirozenojazyčné rozhraní umožňuje požádat o vytvoření výrobní stránky bez psaní COM skriptu.
-- Na licencovaném Windows/CorelDRAW 2024 vznikne nový otevřený dokument s jedinou stránkou a linií našití podle profilu `etiketou-30x40` v1 (šířka 30 mm, výška 40 mm, na výšku; ADR-0006); výsledek je strojově i lidsky srozumitelný.
-- Neplatný požadavek skončí bezpečnou, vysvětlenou chybou. Slice neukládá a nevytváří ani nemění výstupní soubor; operátor jej případně ukládá sám. Kolize cílového souboru se ověřuje až v pozdějším slice ukládání.
-- Doménové, kontraktové a falešné COM testy projdou v kontejneru bez CorelDRAW; Windows integrační test projde na licencovaném počítači.
-- Kontrolní vrstvy nemají otevřený blokující nález a dokumentace/slice přesně popisuje změněné chování.
-- Žádné rozhodnutí o dalších výrobních prvcích, hodnotách profilu, automatickém schválení grafiky ani pozdějším předání do výroby nebylo domyšleno.
+- Nejasné rozměry, jednotky nebo výrobní hodnoty vyjasnit, neodhadovat. Rozšíření o další výrobní prvky vyžaduje samostatná schválená rozhodnutí a slice.
+- COM API, verzi a bitness ověřit na cílovém prostředí; kontejner ani falešný adaptér neprokazují skutečnou kompatibilitu. Ochranu souborů a chování při chybě posuzovat podle dotčených ADR a slice.
+- Kritéria hotovo a hranice selhání jsou ve [slice 001](docs/slices/001-prvni-stranka.md). Neprovedená povinná brána, chybějící schválení nebo otevřený blokující nález znamenají `BLOCKED / NEDOKONČENO`.

@@ -2,7 +2,7 @@
 
 Datum: 13. 12. 2026
 
-**Historický záznam před rozhodnutími vlastníka:** nálezy a verdikt níže popisují stav při tehdejší kontrole, nikoli současný stav. Nová rozhodnutí a jejich nezávislé post-fix posouzení viz [kontrola-post-fix.md](kontrola-post-fix.md), ADR-0006 a ADR-0009. Původní nálezy se pro dohledatelnost nepřepisují.
+**Historický záznam před rozhodnutími vlastníka:** nálezy a verdikt níže popisují stav při tehdejší kontrole, nikoli současný stav. Nová rozhodnutí a jejich nezávislé post-fix posouzení viz [kontrola-post-fix.md](kontrola-post-fix.md), ADR-0006 a ADR-0009. Následné rozhodnutí [ADR-0014](adr/0014-rozmery-z-konverzace.md) ruší tehdejší požadavek na výslovný předdefinovaný profil a jeho jediný rozměr. Původní nálezy se pro dohledatelnost nepřepisují.
 
 ## Rozsah a metoda
 

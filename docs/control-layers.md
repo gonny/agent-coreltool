@@ -9,7 +9,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 **Vstupy:** issue slice a kritéria hotovo, u přípravných a dokumentačních prací schválených vlastníkem místo nich vlastníkem schválený rozsah a kritéria hotovo; `docs/testing.md`; diff testů a aplikace; testovací příkazy, surový výstup/CI výsledek; případně důkazy Windows/Corel integračního běhu.
 
 **Kontroluje:**
-- pokrytí kritérií a významných hranic (v první slice profil `etiketou-30x40` v1, šířka 30 mm, výška 40 mm, na výšku dle ADR-0006; předepsaná geometrie a vlastnosti linie, neplatný/nejednoznačný profil, absence ukládání i při selhání COM, nejistý výsledek a ochrana cizích dokumentů podle slice 001); konkrétní vzorek čárek ADR neurčuje; test kolize až u samostatného pozdějšího slice ukládání;
+- pokrytí kritérií a významných hranic podle [slice 001](slices/001-prvni-stranka.md) a [testovací strategie](testing.md), včetně orientace rozměrů, jednotlivých úprav linie a zachování ostatních parametrů, nejednoznačného či neproveditelného zadání a bezpečného selhání bez ukládání; chybějící profil není chyba a kolize se testuje až u pozdějšího slice ukládání;
 - zda falešný adaptér dodržuje portový kontrakt a testy nejsou navázány na interní implementační detail;
 - zda testy běží bez CorelDRAW v kontejneru a Windows integrační test není omylem vynechán nebo prezentován jako úspěšný;
 - zda test nespoléhá na data z produkce a nepoškozuje zákaznický originál/výstup.
@@ -27,7 +27,7 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 **Kontroluje:**
 - směr závislostí (doména neimportuje COM/transport/UI; COM je adaptér za portem);
 - že AI volá srozumitelný nástroj místo pokaždé generovaného COM skriptu;
-- první slice vytvoří jen stránku s linií našití dle ADR-0006/0009 a neukládá ji; výstup si případně ukládá operátor. Profilové hodnoty nejsou odhadovány a pojmy se nezaměňují;
+- první slice vytvoří jen stránku s linií našití dle ADR-0009/0014 a neukládá ji; výstup si případně ukládá operátor. Rozměry a změny parametrů pocházejí ze zadání, nikoli odhadem, výchozí linie z ADR-0014 a pojmy se nezaměňují;
 - operátor je stále odpovědný za vložení, úpravu a vizuální potvrzení grafiky;
 - soubory a cíle respektují ADR ochrany; nejsou zde nepovolené vedlejší účinky;
 - změna nepřijímá nové rozhodnutí bez ADR ani nepřekračuje schválený scope.
@@ -57,4 +57,4 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 Každý nález uvádí kategorii `BLOCKING` nebo `NON-BLOCKING`, přesný odkaz, očekávání, důkaz a doporučenou akci. Blokující nález zastaví merge, dokud není opraven a nezávisle znovu ověřen nebo explicitně vyřešen vlastníkem prostřednictvím nového rozhodnutí. Autor změny může na nález reagovat, ale nesmí změnit verdikt kontrolora bez zdokumentovaného důvodu.
 
-Změny do výchozí větve vyžadují PR. Po nezávislých kontrolách musí člověk, který není autorem změny (Lenivka nebo jiný člověk výslovně pověřený vlastníkem), provést a doložit finální review a výslovně schválit merge. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; případné pověření agenta nenahrazuje kontrolní vrstvy ani lidské schválení a závisí na schopnostech režimu, oprávněních a pravidlech repozitáře. Viz ADR-0013. Agent není náhradou lidského review. Kontrola nenahrazuje lidské rozhodnutí o výrobních/profile změnách ani CorelDRAW ověření.
+Změny do výchozí větve vyžadují PR. Po nezávislých kontrolách musí člověk, který není autorem změny (Lenivka nebo jiný člověk výslovně pověřený vlastníkem), provést a doložit finální review a výslovně schválit merge. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; případné pověření agenta nenahrazuje kontrolní vrstvy ani lidské schválení a závisí na schopnostech režimu, oprávněních a pravidlech repozitáře. Viz ADR-0013. Agent není náhradou lidského review. Kontrola nenahrazuje lidské rozhodnutí o výrobních změnách ani CorelDRAW ověření.

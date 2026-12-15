@@ -2,6 +2,7 @@
 
 - Stav: rozhodnutí schválené vlastníkem Janem Šnoblem.
 - Kontext: vlastník upřesnil rozsah prvního slice, identitu prvního výrobního profilu a stav návrhu instrukcí. Dřívější rozsah v ADR-0004 a ADR-0006 vylučoval linii našití a dokumentace ponechávala ukládání nerozhodnuté.
+- Pozdější změna: vazbu prvního slice na výslovně zvolený první profil a pevný rozměr nahrazuje [ADR-0014](0014-rozmery-z-konverzace.md); zahrnutí linie do slice, zákaz automatického ukládání a ostatní hranice zůstávají. Níže uvedené původní znění je zachováno jako historie.
 
 ## Rozhodnutí
 

@@ -4,7 +4,7 @@ Datum: 13. 12. 2026
 
 Kontrolovaná sada: `/workspace/scratch/agent-coreltool-docs/`
 
-**Historický záznam:** níže uvedené stavy a verdikty platily při tehdejší kontrole scratch sady. Následně vlastník schválil ADR-0010 a aktivaci `AGENTS.md` v dokumentačním PR; aktuální rozhodnutí a předpoklady prvního issue uvádí [index ADR](adr/README.md) a [slice 001](slices/001-prvni-stranka.md).
+**Historický záznam:** níže uvedené stavy a verdikty platily při tehdejší kontrole scratch sady. Následně vlastník schválil ADR-0010 a aktivaci `AGENTS.md` v dokumentačním PR; [ADR-0014](adr/0014-rozmery-z-konverzace.md) následně změnilo tehdejší požadavek na předdefinovaný profil a pevný rozměr. Aktuální rozhodnutí a předpoklady prvního issue uvádí [index ADR](adr/README.md) a [slice 001](slices/001-prvni-stranka.md).
 
 ## Rozsah a nezávislost
 

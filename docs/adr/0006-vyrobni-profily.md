@@ -3,6 +3,7 @@
 - Stav: Přijato jako projektový základ dodaný vlastníkem.
 - Kontext: výrobní výrazy popisují odlišné geometrie a hodnoty se mohou lišit podle výrobního profilu.
 - Aktualizace rozhodnutí vlastníka: identita a orientace prvního profilu jsou určeny níže; zařazení linie do první slice nově stanovuje [ADR-0009](0009-prvni-slice-linie-a-ukladani.md).
+- Pozdější změna: povinnost pevného pojmenovaného profilu a jeho jediného rozměru i obecné podmiňování budoucích výrobních prvků výběrem profilu nahrazuje [ADR-0014](0014-rozmery-z-konverzace.md). Níže zachované původní znění dokumentuje důvod a tehdejší rozhodnutí; výchozí pravidlo linie a její úpravu operátorem stanovuje ADR-0014.
 
 ## Rozhodnutí
 

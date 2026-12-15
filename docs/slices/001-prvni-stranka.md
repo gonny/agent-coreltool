@@ -1,35 +1,36 @@
 # Issue slice 001: Vytvoření první výrobní stránky
 
 - Stav: návrh slice; před vytvořením issue schválit celý slice vlastníkem a začlenit dokumentační základnu včetně aktivního AGENTS.md do výchozí větve po lidském review. Samostatná rozhodnutí níže vlastník schválil; nejde o tvrzení, že schválil celý slice.
-- Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/[0006](../adr/0006-vyrobni-profily.md)/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md) a [strategie testování](../testing.md).
+- Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md), [ADR-0014](../adr/0014-rozmery-z-konverzace.md) a [strategie testování](../testing.md). ADR-0014 částečně nahrazuje starší vazbu na profil v ADR-0006/0009.
 - Odpovědný vlastník produktu: Jan Šnobl. Operátor pro vizuální práci: Etiketou.
 
 ## Cíl
 
-Přirozenojazyčným AI nástrojem požádat o založení nového otevřeného dokumentu v CorelDRAW 2024 s jedinou stránkou a linií našití podle profilu `etiketou-30x40` v1: šířka 30 mm, výška 40 mm, orientace na výšku; zdroj hodnot je rozhodnutí vlastníka v ADR-0006. Slice nic neukládá. Výsledek poskytne srozumitelné potvrzení nebo vysvětlené bezpečné selhání.
+Přirozenojazyčným AI nástrojem požádat o založení nového otevřeného dokumentu v CorelDRAW 2024 s jedinou stránkou podle rozměrů zadaných operátorem a s linií našití. Prvním ověřovacím příkladem je šířka 30 mm a výška 40 mm; jiné platné rozměry jsou zamýšlené a předdefinovaný profil není vyžadován. Výchozí linii lze v konverzaci změnit podle ADR-0014. Slice nic neukládá. Výsledek poskytne srozumitelné potvrzení nebo vysvětlené bezpečné selhání.
 
 ## Specifikace a akceptace
 
-1. Vstup výslovně určuje profil `etiketou-30x40` verze 1 podle ADR-0006; nástroj nežádá AI o ruční COM skript.
-2. Výsledný nový dokument má jednu stránku, šířku 30 mm, výšku 40 mm a orientaci na výšku. Obsahuje linii našití jako vnitřní obdélník 1,5 mm od každého okraje stránky, přerušovanou hairline bez radiusu podle ADR-0006.
+1. Operátor uvede rozměry přirozeným jazykem; šířka, výška a jednotky musí být z požadavku či kontextu jednoznačné. Předdefinovaný profil, jeho ID ani verze se nevyžadují; nástroj nežádá AI o ruční COM skript.
+2. Výsledný nový dokument má jednu stránku podle zadaných platných rozměrů a linii našití. Výchozí linie je vnitřní obdélník 1,5 mm od každého okraje stránky, přerušovaná hairline bez radiusu; operátor může výslovně měnit její odstup, styl čáry, tloušťku a radius podle ADR-0014. Neupřesněné parametry zůstávají výchozí. Testy jednotlivě ověří každou takovou změnu v technicky podporované podobě i zachování ostatních výchozích parametrů; nepodporovaná nebo neproveditelná změna nesmí být potichu nahrazena. První příklad je šířka 30 mm a výška 40 mm; akceptace zahrnuje i jiný platný rozměr, kde šířka přesahuje výšku, aby se odhalilo případné prohození stran.
 3. Slice dokument vůbec neukládá: nevolí cílovou cestu, nevolá Save/SaveAs a nevytváří ani nemění výstupní soubor; zákaznický originál se nikdy nemění. Dokument zůstává otevřený v CorelDRAW; případné uložení provádí samostatně operátor. Výběr cesty a řešení kolizí automatizace jsou samostatný pozdější slice dle ADR-0009 a ADR-0007.
 4. Při chybě/nejistém výsledku se nástroj nepřepne na skrytý overwrite ani neohlásí falešný úspěch.
 5. Operátor po vytvoření vloží/upraví grafiku a vizuálně ji potvrdí; slice automaticky grafiku nemění ani neschvaluje.
 6. Doménové, kontraktové a falešné-adaptérové testy běží v kontejneru bez CorelDRAW. Skutečný COM test projde na licencovaném Windows/CorelDRAW 2024.
-7. Test veřejného vstupního kontraktu ověří, že požadavek s výslovně zvoleným schváleným profilem vyvolá správný případ použití a že chybějící či nejednoznačný profil skončí strukturovaným bezpečným odmítnutím; test nepředepisuje konkrétní AI transport.
+7. Test veřejného vstupního kontraktu ověří, že jednoznačně zadané platné rozměry bez profilu vyvolají správný případ použití s výchozími nebo operátorem upravenými parametry linie. Chybějící či nejednoznačný rozměr, jednotka nebo význam pořadí rozměrů vede k vysvětlenému zastavení a případnému dotazu, pokud nejsou jednoznačné z kontextu; neplatná nebo geometricky neproveditelná kombinace k vysvětlenému odmítnutí. V žádném z těchto případů se nevolá port vytvářející dokument. Test nepředepisuje konkrétní AI transport.
 8. Při chybě se nevykoná skryté opakování, uzavírání ani mazání dokumentů; výsledek odliší potvrzené nevytvoření od částečného výsledku a neznámého stavu. Je-li jednoznačně známa identita nově vytvořeného dokumentu, výsledek ji operátorovi sdělí; jinak výslovně sdělí nejistotu a požádá o kontrolu. Nelze-li prokázat, že dokument patří operaci, nepovažuje se za vlastní. Případný částečný dokument zůstává otevřený k ručnímu posouzení; cizí otevřené dokumenty operace nemění ani neuzavírá.
 
 ### Příklady veřejného kontraktu bez určení transportu
 
-- „Vytvoř stránku podle `etiketou-30x40`, verze 1“: po skutečném dokončení vrátit úspěch a identifikaci vytvořeného dokumentu; bez tvrzení, že byl uložen.
-- Chybějící profil nebo nejednoznačná identita/verze: vrátit strukturované odmítnutí s důvodem, bez volání portu vytvářejícího dokument.
+- „Vytvoř stránku širokou 30 mm a vysokou 40 mm“: po validaci použít výchozí parametry linie a po skutečném dokončení vrátit úspěch a identifikaci vytvořeného dokumentu; bez tvrzení, že byl uložen. Žádné ID profilu není potřeba.
+- „Vytvoř stránku širokou 30 mm a vysokou 40 mm s linií 2 mm od okraje“: jde o příklad výslovné úpravy odstupu operátorem; po validaci použít zadaný odstup a ostatní výchozí parametry, nikoli pevně vynutit 1,5 mm. Hodnota 2 mm zde není novým výchozím výrobním pravidlem.
+- Chybějící nebo nejednoznačný rozměr či jednotka, případně nejednoznačné pořadí šířky a výšky bez potřebného kontextu: vysvětlit, co je třeba upřesnit, bez volání portu vytvářejícího dokument; neplatné či geometricky neproveditelné zadání bezpečně odmítnout.
 - Selhání před potvrzeným vytvořením: vrátit chybu a stav `nevytvořen`, jen pokud je to ověřeno; jinak `neznámý`. Selhání po potvrzeném vytvoření: vrátit chybu, stav `částečný` a bezpečně zjištěnou identitu; při ztrátě identity stav výslovně označit jako nejistý. Jde o významy stavů, ne o povinný drátový formát.
 
-Způsob mapování přerušované čáry na dostupný CorelDRAW styl je technická volba v rámci schváleného požadavku. ADR-0006 nepředepisuje barvu ani konkrétní vzorek/délky čárek; netvrdit opak. Pokud mají být výrobně závazné, vyžadují rozhodnutí vlastníka. Tolerance a způsob měření geometrie se musí před implementací výslovně určit, viz testovací strategie.
+Způsob mapování přerušované čáry a operátorem změněného stylu na dostupný CorelDRAW styl je technická volba v rámci schváleného požadavku. ADR-0014 nepředepisuje barvu ani konkrétní vzorek/délky čárek; netvrdit opak. Pokud mají být výrobně závazné, vyžadují rozhodnutí vlastníka. Tolerance, přípustné rozsahy, číselný kontrakt a způsob měření geometrie se musí před implementací výslovně určit, viz testovací strategie.
 
 ## Rozsah
 
-- Doménový vstup stránky, linie/profilu a validace.
+- Doménový vstup rozměrů stránky a parametrů linie a jejich validace; bez povinného profilu.
 - Aplikační případ použití a port pro vytvoření stránky.
 - Minimální AI nástroj v přirozeném jazyce bez závazku k dosud nevybranému transportu.
 - CorelDRAW 2024 COM adaptér pro 64bit CPython/Windows.
@@ -38,13 +39,13 @@ Způsob mapování přerušované čáry na dostupný CorelDRAW styl je technick
 
 ## Ne-cíle
 
-Bezpečná zóna, spadávka, design a jeho umístění; vložení grafiky; lidské vizuální potvrzení prováděné softwarem; finální technická kontrola; další výrobní prvky; PDF export; předání do výrobního programu; automatizované ukládání, volba cesty a řešení kolizí.
+Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho umístění; vložení grafiky; lidské vizuální potvrzení prováděné softwarem; finální technická kontrola; další výrobní prvky; PDF export; předání do výrobního programu; automatizované ukládání, volba cesty a řešení kolizí.
 
 ## Plán / úkoly
 
-1. Převzít schválený profil z ADR-0006 a rozhodnutí o linii a neukládání z ADR-0009; vstupní kontrakt navrhnout bez neodsouhlaseného výběru transportu či produktových hodnot.
-2. Zapsat doménovou specifikaci rozměrů, linie a profilový kontrakt, včetně hraničních případů a jednotek.
-3. Napsat jednotkové testy domény a testy profilu; ověřit očekávané chování před implementací.
+1. Převzít rozhodnutí o rozměrech, výchozí a operátorem změněné linii z ADR-0014 a o neukládání z ADR-0009; vstupní kontrakt navrhnout bez neodsouhlaseného výběru transportu či dalších produktových hodnot.
+2. Zapsat doménovou specifikaci rozměrů a parametrů linie, včetně hraničních případů a jednotek; před implementací určit rozsahy, tolerance a číselný kontrakt.
+3. Napsat jednotkové testy domény, výchozí linie, její úpravy operátorem a různých rozměrů; ověřit očekávané chování před implementací.
 4. Definovat aplikační port a kontraktový test; přidat falešný adapter.
 5. Implementovat minimální přirozenojazyčný vstupní nástroj a případ použití.
 6. Implementovat CorelDRAW 2024 COM adapter a explicitní mapování chyb; nepropouštět COM do domény.
@@ -53,7 +54,7 @@ Bezpečná zóna, spadávka, design a jeho umístění; vložení grafiky; lidsk
 
 ## Závislosti a otázky k potvrzení
 
-- Rozhodnuto vlastníkem: profil `etiketou-30x40` v1, šířka 30 mm, výška 40 mm, na výšku; zdroj ADR-0006. Konkrétní formát či správa profilového souboru zůstává otevřená, nesmí se zaměnit se zdrojem schválených hodnot.
+- Rozhodnuto vlastníkem v ADR-0014: operátor určuje rozměry v konverzaci; 30 × 40 mm je ověřovací příklad, nikoli povinný profil či pevný rozměr. Výchozí linie je 1,5 mm od okraje, přerušovaná hairline bez radiusu; operátor smí parametry změnit. Přípustné rozsahy, tolerance, číselný kontrakt a přesné mapování stylu je třeba určit před implementací.
 - Rozhodnuto vlastníkem v ADR-0009: první slice neukládá; operátor ukládá sám. Cesta a kolize automatického ukládání patří až do samostatného pozdějšího slice.
 - Kontrakt chyb a ponechání částečného dokumentu vlastník schválil v ADR-0010 dne 2026-12-13. Schválení celého slice je samostatný předpoklad prvního issue. Pokud se kontrakt ukáže jako neproveditelný nebo jej chce vlastník změnit, zastavit závislou práci a vyjasnit rozhodnutí.
 - Před implementací ověřit existující COM/API postupy proti oficiální dokumentaci CorelDRAW 2024-v25.

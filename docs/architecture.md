@@ -19,14 +19,14 @@ AI přirozenojazyčný nástroj / případně operátorský vstup
                                 │
                    ┌────────────┴────────────┐
                    ▼                         ▼
-          CorelDRAW COM adaptér       profil / souborový adaptér
+          CorelDRAW COM adaptér       jiné adaptéry dle potřeby
 ```
 
 Jde o logické hranice, nikoli závazek k počtu tříd nebo procesů. Konkrétní transport přirozenojazyčného nástroje (CLI, MCP nebo jiné rozhraní) není tímto dokumentem rozhodnut; musí být zvolen samostatně, pokud bude mít důsledky pro uživatele nebo architekturu.
 
 ### Doména
 
-- Obsahuje význam výrobního požadavku, jednoznačné rozměry a pravidla profilů.
+- Obsahuje význam výrobního požadavku, jednoznačné rozměry a pravidla parametrů linie, včetně výchozí hodnoty a výslovných úprav operátora.
 - Neimportuje COM, CorelDRAW API, souborový dialog ani transport AI.
 - Neodhaduje výrobní hodnoty.
 - Udržuje pojmy finální rozměr, linie našití, bezpečná zóna a spadávka oddělené.
@@ -40,15 +40,15 @@ Jde o logické hranice, nikoli závazek k počtu tříd nebo procesů. Konkrétn
 
 ### Porty a adaptéry
 
-- Port popisuje záměrnou konverzaci, například vytvoření dokumentu/page nebo načtení schváleného profilu; nevystavuje surové Corel API.
+- Port popisuje záměrnou operaci, například vytvoření dokumentu a stránky podle validovaného zadání; nevystavuje surové Corel API.
 - CorelDRAW 2024 adaptér realizuje port přes COM na Windows v 64bit CPythonu.
 - Testovací falešný adaptér realizuje stejný kontrakt bez CorelDRAW a zaznamená volání/výsledky.
-- Profilový a souborový adaptér nesmí potichu měnit původní dokument nebo existující cíl.
+- Případný souborový adaptér nesmí potichu měnit původní dokument nebo existující cíl; první slice neukládá.
 - Směr závislostí je dovnitř: adaptéry závisí na portech a doménových typech, nikoli naopak.
 
 ## První slice
 
-První slice vytvoří nový otevřený dokument s jedinou stránkou a linií našití podle profilu `etiketou-30x40` v1: šířka 30 mm, výška 40 mm, na výšku; zdroj hodnot [ADR-0006](adr/0006-vyrobni-profily.md). Linie je vnitřní obdélník 1,5 mm od okraje, přerušovaná hairline bez radiusu. Slice dokument neukládá, operátor si jej případně uloží sám; volba cesty a kolize automatického ukládání jsou samostatná pozdější slice ([ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md)). Port a výstup musí dát AI čitelný stav úspěchu nebo bezpečné selhání. Nesmí přidat safe area, spadávku, grafiku, preflight, další výrobní prvky ani export.
+První slice vytvoří nový otevřený dokument s jedinou stránkou podle rozměrů zadaných operátorem v konverzaci a linií našití. Výchozí linie je vnitřní obdélník 1,5 mm od každého okraje, přerušovaná hairline bez radiusu; operátor může parametry výslovně změnit. Rozměr 30 × 40 mm je první ověřovací příklad, nikoli pevně daný rozměr či povinný profil ([ADR-0014](adr/0014-rozmery-z-konverzace.md)). Před voláním výstupního portu se ověří úplnost a platnost rozměrů i výsledných parametrů; chybějící profil není chyba. Slice dokument neukládá, operátor si jej případně uloží sám; volba cesty a kolize automatického ukládání jsou samostatná pozdější slice ([ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md)). Port a výstup musí dát AI čitelný stav úspěchu nebo bezpečné selhání. Nesmí přidat safe area, spadávku, grafiku, preflight, další výrobní prvky ani export.
 
 ## Navržené Python rozložení
 
@@ -67,7 +67,6 @@ agent_coreltool/
     ports/
     adapters/
         coreldraw/
-        profiles/
     ai_tool/
 docs/
     intent.md
@@ -90,12 +89,12 @@ tests/
 - Portové kontrakty testují falešné adaptéry; COM adaptér ověřuje integrační test na licencovaném stroji.
 - COM chyby překládají adaptérem stabilní, srozumitelné selhání; COM výjimky ani surové objekty nepronikají do domény.
 - Operace s nejistým výsledkem nesmí být bezdůvodně opakovány, protože selhání může způsobit duplicitní dokument nebo přepsání; opakovatelnost a cleanup pravidla se specifikují v příslušném issue slice.
-- Neznámá volba nebo chybějící profil vede k vysvětlenému zastavení, nikoli k domýšlení.
+- Chybějící nebo nejednoznačný rozměr či potřebný parametr vede k vysvětlenému zastavení a případnému dotazu, nikoli k domýšlení. Předdefinovaný profil se nevyžaduje.
 
 ## Otevřené otázky – bez tichého rozhodnutí
 
 - Přesná technologie/transport AI nástroje.
-- Správa, formát a verzování souborů výrobních profilů.
+- Případná budoucí tvorba a správa profilů z konverzace; první implementace výrobní profily nezavádí ani je nevyžaduje.
 - Konkrétní COM volání a pravidla připojení/odpojení CorelDRAW.
 - Konkrétní balíčkovací backend a přesná sada závislostí.
 

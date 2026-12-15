@@ -1,6 +1,6 @@
 # Srovnání: autonomní kódování a agentní SDLC
 
-**Rozsah:** porovnání dokumentačního základu agent-coreltool (intent, architektura, ADR 0001–0008, testovací strategie, kontrolní vrstvy, Copilot instrukce, plán a slice 001) s vybranými aktuálními dokumenty a výzkumem o agentním kódování a SDLC. Zdroje byly otevřeny 13. 12. 2026. Aktuální produktový rozsah po pozdějším rozhodnutí určuje ADR-0009. Jde o návrhové doporučení pro tento projekt, ne o tvrzení, že vendor playbook je neutrální standard nebo záruka výsledku.
+**Rozsah:** porovnání dokumentačního základu agent-coreltool (intent, architektura, ADR 0001–0008, testovací strategie, kontrolní vrstvy, Copilot instrukce, plán a slice 001) s vybranými aktuálními dokumenty a výzkumem o agentním kódování a SDLC. Zdroje byly otevřeny 13. 12. 2026. Aktuální produktový rozsah po pozdějších rozhodnutích určují ADR-0009 a ADR-0014. Jde o návrhové doporučení pro tento projekt, ne o tvrzení, že vendor playbook je neutrální standard nebo záruka výsledku.
 
 ## Shrnutí
 
@@ -22,13 +22,13 @@ Nebereme „agentní SDLC“ jako povolení k plně autonomnímu schválení či
 
 ## Co přebíráme
 
-- **Verzovaný kontext jako start každé práce.** Z OpenAI a Anthropic přebíráme trvalé instrukce a odkazování na zdroje záměru/rozhodnutí. V našem případě má agent před prací číst intent, architekturu, relevantní ADR, testovací a kontrolní pravidla, u implementace konkrétní slice a aktuální issue včetně komentářů; přípravné a dokumentační práce schválené vlastníkem se řídí schváleným rozsahem bez issue. Cílem je přenos rozhodnutí mezi relacemi, ne opisování celé historie do každého promptu.
+- **Verzovaný kontext jako start každé práce.** Z OpenAI a Anthropic přebíráme trvalé instrukce a odkazování na zdroje záměru/rozhodnutí. Před plánováním změny agent čte intent, architekturu, relevantní ADR, testovací a kontrolní pravidla, existující plán a odpovídající slice i aktuální issue včetně komentářů, jsou-li relevantní. Přípravné a dokumentační práce schválené vlastníkem se řídí schváleným rozsahem bez povinného issue a slice. Cílem je přenos rozhodnutí mezi relacemi, ne opisování celé historie do každého promptu.
 - **Oddělení krátkých instrukcí od detailních specifikací.** `AGENTS.md` má být navigace, invarianty a pracovní pravidla; detailní zdůvodnění zůstává v intentu/ADR a požadavky konkrétního úkolu v jeho slice. To respektuje doporučení držet vždy načítaný kontext přiměřeně stručný a zároveň zachovává požadavek projektu nikdy nezačínat od nuly.
 - **Úzký task contract.** Z GitHubu a OpenAI přebíráme issue s jasným cílem, přesnou akceptací, relevantními soubory/testy, ne-cíli a evidencí. Stávající měkký limit orchestrátora agent-coreltool (5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů, při dosažení informovat vlastníka) je vlastní schválené projektové rozhodnutí; žádný z citovaných zdrojů jej nevyžaduje.
 - **Plán a ověřování před dokončením.** Z přístupů „research/plan/iterate“ a etapového SDLC přebíráme read-only orientaci, schválený plán slice, malé změny a ověřitelné předání. Uvádíme skutečné příkazy/výsledky a pravdivě označujeme testy, které nebyly provedeny.
 - **Samostatnost kontrolní role a člověk jako schvalovatel.** Doporučení GitHubu o testování a lidském review podporují naše tři nezávislé kontrolní vrstvy i oddělené finální lidské schválení. Autor změny není nezávislým schvalovatelem; agentní review lidské schválení nenahrazuje a výrobní rozhodnutí zůstávají člověku.
 - **Účelové rozhraní pro agenta.** Z práce SWE-agentu přebíráme obecný princip, že srozumitelné, vymezené operace a jasná zpětná vazba jsou lepší než křehká improvizace nad nízkoúrovňovým API. V našem projektu tomu odpovídá nástroj přirozeného jazyka přes port/aplikaci; paper však nevaliduje konkrétní API ani COM návrh.
-- **Vlastní konkrétní invarianty zůstávají dominantní.** Nezávisle na vendor postupech zachováváme: člověk schvaluje grafiku; profily jsou zdrojem výrobních hodnot; první slice vytváří stránku a linii našití podle `etiketou-30x40` v1 (šířka 30 mm, výška 40 mm, na výšku; zdroj ADR-0006), bez uložení; zákaznický originál se nikdy nepřepisuje; kolize se bezpečně zastaví v pozdějším slice ukládání; Corel integrační test se provádí jen na licencovaném Windows/CorelDRAW 2024.
+- **Vlastní konkrétní invarianty zůstávají dominantní.** Nezávisle na vendor postupech zachováváme: člověk schvaluje grafiku; rozměry a operátorovy úpravy plynou ze zadání a výchozí linie z ADR-0014, bez povinného profilu; první slice vytváří stránku a linii našití bez uložení, 30 × 40 mm je ověřovací příklad; zákaznický originál se nikdy nepřepisuje; kolize se bezpečně zastaví v pozdějším slice ukládání; Corel integrační test se provádí jen na licencovaném Windows/CorelDRAW 2024.
 
 ## Co nepřebíráme a proč
 
@@ -44,7 +44,9 @@ Nebereme „agentní SDLC“ jako povolení k plně autonomnímu schválení či
 
 Dokumentační sada obsahuje většinu přenositelných praktik: intent a ADR, návrh issue slice 001, testovací vrstvy, samostatné kontroly a Copilot instructions. Aktivní `AGENTS.md` stanoví povinný kontextový start, rozhodovací protokol, pravidla zastavení a evidenci ověření.
 
-Instrukční soubor vložila do pracovní větve Lenivka jako operátor podle schválení vlastníka. Jeho začlenění do výchozí větve vyžaduje lidské review a merge dokumentačního PR; před založením prvního issue musí vlastník schválit také celý slice. Konkrétní načítání instrukcí jednotlivými harnessy není tímto dokumentem ověřeno.
+Instrukční soubor vložila do pracovní větve Lenivka jako operátor podle schválení vlastníka. Jeho začlenění do výchozí větve vyžaduje lidské review a merge dokumentačního PR; před založením prvního issue musí vlastník schválit také celý slice. Skutečné načítání v konkrétním nasazení jednotlivých harnessů není tímto dokumentem prakticky ověřeno.
+
+Revize instrukcí z 15. 12. 2026 upřednostňuje stručný rozcestník a odkazuje na podrobné zdroje. [OpenAI](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) pro GPT-6 Astra doporučuje také načítání dokumentů podle typu práce; dosavadní projektový požadavek na předpracovní kontext však beze změny zachováváme. [Anthropic](https://code.claude.com/docs/en/memory) zdůrazňuje konkrétní, konzistentní instrukce a upozorňuje, že nejde o technické vynucení. Empirická [studie kontextových souborů](https://arxiv.org/abs/2602.11988) na zkoumaných úlohách nenašla obecné zlepšení úspěšnosti a zaznamenala vyšší náklady. Naopak jiná [studie](https://arxiv.org/abs/2601.20404) pozorovala nižší dobu běhu a počet výstupních tokenů, ale neprovedla úplné ověření funkční správnosti. Tyto výsledky nelze bez dalšího zobecnit na všechny agenty ani na tento projekt.
 
 ## Omezení srovnání
 

@@ -1,6 +1,6 @@
 # `AGENTS.md` pro agent-coreltool
 
-**Stav: aktivní instrukční soubor. Obsah i aktuální znění schválil vlastník Jan Šnobl, naposledy 2026-12-14; aktivace probíhá tímto PR do repozitáře.**
+**Stav: aktivní instrukční soubor. Základní znění a navazující úpravy schválil vlastník Jan Šnobl, naposledy 2026-12-15; aktivace probíhá tímto PR do repozitáře.**
 
 ## Účel a vlastnictví
 
@@ -29,7 +29,7 @@ Nezačínej z prázdného promptu ani znovu nevymýšlej produktový záměr. Ko
 - Doména neimportuje COM, CorelDRAW API, UI ani AI transport. Aplikační logika používá porty; technologie CorelDRAW 2024/COM zůstává v adaptéru. AI dostává nástroj s přirozenojazyčným vstupem, nikoli úkol pokaždé generovat COM skript.
 - Cíl je Windows s licencovaným CorelDRAW 2024 a 64bit CPython/COM; Python 3.13 preferuj, pokud to závislosti dovolí, jinak 3.12. Doménové, kontraktové a falešné testy musejí běžet bez CorelDRAW. Skutečný integrační test lze označit za úspěšný pouze po jeho reálném běhu na cílovém licencovaném prostředí.
 - Zachovej schválený návrhový základ: Ousterhout pro omezení složitosti, Cockburn pro porty/adaptéry a Hitchhiker’s Guide kap. 4 pro základní strukturu repozitáře. Nepřidávej vrstvy, adresář `src/` ani závislosti ze zvyku; nejprve ověř stávající kód a schválená ADR.
-- Rozšíření za schválený slice, u přípravných prací za vlastníkem schválený rozsah, automatické lidské/produkční rozhodování, předání do výroby, commit, push, merge, deployment, externí zápis ani práce s tokeny nejsou implicitně povoleny. Před merge je vždy nutné doložené lidské schválení; nepředpokládej, že konkrétní režim @copilot merge podporuje nebo že má potřebná oprávnění.
+- Rozšíření za schválený slice, u přípravných prací za vlastníkem schválený rozsah, automatické lidské/produkční rozhodování, předání do výroby, commit, push, merge, deployment a externí zápis nejsou implicitně povoleny. Změny do výchozí větve procházejí PR; před merge je vždy nutné doložené lidské review a výslovné schválení. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; samotné technické oprávnění agenta nestačí. Viz ADR-0013.
 
 Závazné detaily a výjimky hledej v `docs/intent.md` a odpovídajících ADR; ADR-0010 schválil vlastník 2026-12-13.
 
@@ -40,7 +40,7 @@ Závazné detaily a výjimky hledej v `docs/intent.md` a odpovídajících ADR; 
 - Nejasnost není povolení k odhadu. Uveď, co je známo, co je předpoklad a které konkrétní rozhodnutí chybí; zastav závislou práci a polož vlastníkovi cílenou otázku.
 - Každá GitHub issue musí odkazovat na vlastní `docs/slices/<id>-*.md` se specifikací, plánem, úkoly, testy, hranicemi a měřitelnými kritérii hotovo. Před implementací ověř, že slice je schválený a odpovídá issue i komentářům.
 - Výjimka pro přípravné práce: dokumentační základ, ADR, instrukce pro agenty a kontrolní vrstvy schválené vlastníkem vznikají před prvním issue a issue ani slice nevyžadují. Issue a slice jsou povinné pro implementaci a změny chování produktu. Kdekoli tento soubor nebo související dokumentace uvádí issue či slice jako povinný vstup, podmínku nebo kritérium, u přípravných a dokumentačních prací schválených vlastníkem se místo nich použije vlastníkem schválený rozsah práce; tato výjimka má přednost před obecnými formulacemi.
-- Limity cyklu jsou měkký limit orchestrátora: nejvýše 5 implementačních issues v jednom cyklu a nejvýše 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně úkolů převzatých z komentářů; lokální práce Hermese se do limitu nepočítá. Při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci znovu rozdělí a naplánuje.
+- Limity cyklu jsou měkké limity orchestračního agenta: nejvýše 5 implementačních issues v jednom cyklu a nejvýše 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně úkolů převzatých z komentářů; lokální práce Hermese se do limitu nepočítá. Jejich sledování a evidence jsou odpovědností orchestrátora, nikoli vykonávajícího coding agenta. Při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci znovu rozdělí a naplánuje.
 - Aktualizuj odpovídající dokumentaci a slice, pokud existuje, spolu s chováním. Dokumentace nesmí tvrdit, že plánovaný test nebo budoucí funkce již existují.
 
 ## Kdy se zastavit a zeptat
@@ -54,7 +54,7 @@ Zastav změnu a požádej o lidské rozhodnutí, pokud:
 - úkol překračuje měkké limity 5 implementačních issues / 20 úkolů GitHub coding agenta bez informování a schválení vlastníka, nebo rozšiřuje první slice o grafiku, preflight, výrobní prvky, export či předání;
 - potřebné ověření nelze provést. Označ jej jako neprovedené/blocked, ne jako zelené.
 
-Nezastavuj se kvůli běžné implementační volbě, kterou jednoznačně určuje existující kód a schválené konvence. Pokud je bezpečný, úzce vymezený postup zřejmý, pokračuj v rozsahu a zaznamenej důkaz.
+Orchestrátor samostatně rozhoduje o rozdělení, plánování a běžném postupu práce v mezích schváleného rozsahu a pravidel; nenahrazuje rozhodnutí výslovně vyhrazená vlastníkovi ani lidské review. Nezastavuj se kvůli běžné implementační volbě, kterou jednoznačně určuje existující kód a schválené konvence. Pokud je bezpečný, úzce vymezený postup zřejmý, pokračuj v rozsahu a zaznamenej důkaz.
 
 ## Pracovní postup a ověření
 
@@ -65,7 +65,7 @@ Nezastavuj se kvůli běžné implementační volbě, kterou jednoznačně urču
 5. Aktualizuj slice, pokud existuje, a dokumentaci a připrav handoff: změny, důkazy, neprovedené kontroly, rizika, otevřené otázky a stav nezávislé kontroly.
 6. Vyžaduj nezávislé posouzení podle `docs/control-layers.md` (testy; architektura/ADR/invarianty; dokumentace/slice). Autor změny může provést vlastní kontrolu, ale nesmí ji vydávat za nezávislé schválení ani sám uzavřít vlastní blokující nález.
 
-Necommituj, nepushuj, nemerguj ani nenasazuj bez samostatného výslovného pokynu. Nepoužívej, nevypisuj ani nevkládej hesla, tokeny nebo jiné tajné údaje.
+Necommituj, nepushuj, nemerguj ani nenasazuj bez samostatného výslovného pokynu. Vlastník povolil globální Git credential helper pro svůj osobní GitHub účet; může se uplatnit i pro jiné repozitáře. Před externím zápisem ověř účet a oprávnění. Přístupové údaje nečti, nevypisuj ani nevkládej do repozitáře a neměň firemní AI přihlášení.
 
 ## Dokončení práce
 

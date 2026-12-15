@@ -40,16 +40,16 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 **Účel:** Zajistit, že plán, issue, implementace a dokumentace zůstávají synchronizované a agent dostává rozhodnutí do kontextu.
 
-**Vstupy:** povinné předpracovní dokumenty, ADR, slice dokument a GitHub issue/komentáře, u přípravných prací vlastníkem schválený rozsah, diff kódu a docs, seznam issues a úkolů aktuálního cyklu.
+**Vstupy:** povinné předpracovní dokumenty, ADR, slice dokument a GitHub issue/komentáře, u přípravných prací vlastníkem schválený rozsah, diff kódu a docs; je-li pro kontrolovanou změnu relevantní, také podklady orchestrátora k měkkým limitům aktuálního cyklu.
 
 **Kontroluje:**
 - každé issue odkazuje na vlastní slice s cílem, specifikací, plánem, úkoly, testy a kritérii hotovo;
-- rozsah cyklu respektuje měkké limity orchestrátora 5 implementačních issues a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; při dosažení limitu byl vlastník informován;
+- dokumentace ukládá sledování měkkých limitů orchestračnímu agentovi, nikoli vykonávajícímu coding agentovi: 5 implementačních issues a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně převzatých komentářů; lokální práce Hermese se nepočítá. Pokud je pro kontrolovanou změnu relevantní dosažení limitu, posoudit dostupné podklady o informování vlastníka a jeho schválení pokračování nebo přeplánování;
 - README/AGENTS/Copilot instructions/intent/architektura/ADR/testovací strategie popisují aktuální pravdu a nejsou vzájemně rozporné;
 - nová rozhodnutí jsou zaznamenaná jako ADR před závislou implementací a změněné scope má schválení;
 - dokumentace nezaměňuje pozdější fázi za součást první verze.
 
-**Výstup:** checklist požadavků, seznam chybějících/rozporných dokumentů, kontrola limitů issue/úkolů a verdikt.
+**Výstup:** checklist požadavků, seznam chybějících/rozporných dokumentů, případné nálezy k podkladům orchestrátora a verdikt. Limity průběžně sleduje a eviduje orchestrátor v rámci plánování cyklu; nejsou samostatným úkolem vykonávajícího coding agenta ani povinným přepočtem při každém dokumentačním PR. Neznámý historický počet přiznat, nevydávat jej za ověřený ani z něj bez důkazu neodvozovat překročení limitu. Doložené pokračování po dosažení limitu bez informování a schválení vlastníka zůstává blokujícím nálezem podle ADR-0012.
 
 **Blokující nález:** chybí slice pro implementační issue; pokračování po dosažení měkkého limitu bez informování a schválení vlastníka; nezdokumentované rozhodnutí; instrukce nutí agenta začít od nuly nebo ignorovat intent; nepopsaná změna produktu či testovacích bran.
 
@@ -57,4 +57,4 @@ Kontrolní role vykonává agent/subagent, který není autorem implementace kon
 
 Každý nález uvádí kategorii `BLOCKING` nebo `NON-BLOCKING`, přesný odkaz, očekávání, důkaz a doporučenou akci. Blokující nález zastaví merge, dokud není opraven a nezávisle znovu ověřen nebo explicitně vyřešen vlastníkem prostřednictvím nového rozhodnutí. Autor změny může na nález reagovat, ale nesmí změnit verdikt kontrolora bez zdokumentovaného důvodu.
 
-Po nezávislých kontrolách musí člověk, který není autorem změny (Lenivka nebo jiný člověk výslovně pověřený vlastníkem), provést a doložit finální review a výslovně schválit merge. @copilot může připravit review/opravy; technicky může merge provést jen pokud to podporuje právě používaný režim, oprávnění a pravidla repozitáře, vždy až po lidském schválení. Jinak merge provede oprávněný člověk. Agent není náhradou lidského review. Kontrola nenahrazuje lidské rozhodnutí o výrobních/profile změnách ani CorelDRAW ověření.
+Změny do výchozí větve vyžadují PR. Po nezávislých kontrolách musí člověk, který není autorem změny (Lenivka nebo jiný člověk výslovně pověřený vlastníkem), provést a doložit finální review a výslovně schválit merge. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; případné pověření agenta nenahrazuje kontrolní vrstvy ani lidské schválení a závisí na schopnostech režimu, oprávněních a pravidlech repozitáře. Viz ADR-0013. Agent není náhradou lidského review. Kontrola nenahrazuje lidské rozhodnutí o výrobních/profile změnách ani CorelDRAW ověření.

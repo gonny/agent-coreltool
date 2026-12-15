@@ -25,12 +25,12 @@ První funkční slice založí nový dokument v CorelDRAW 2024 na licencovaném
 ## Kroky
 
 1. Před založením issue získat schválení celého slice vlastníkem a začlenit dokumentační základnu včetně `AGENTS.md` do výchozí větve po lidském review: intent, architekturu, ADR, testovací strategii a Copilot instructions. ADR-0010 vlastník schválil 2026-12-13; rozhodnutí o profilu a neukládání jsou přijata v ADR-0006/0009. Schválení těchto rozhodnutí samo neznamená schválení celého slice.
-2. Dokončit a nechat schválit existující návrh slice s kontextem, přesnou specifikací, plánem, úkoly a kritérii hotovo; vydělit práci tak, aby byly dodrženy limity issues a úkolů.
+2. Dokončit a nechat schválit existující návrh slice s kontextem, přesnou specifikací, plánem, úkoly a kritérii hotovo; orchestrátor rozdělí práci a sleduje měkké limity issues a úkolů podle ADR-0012.
 3. Implementovat doménový požadavek na rozměr stránky, linii našití a přirozenojazyčný vstupní kontrakt; neumisťovat doménové rozhodování do COM adaptéru.
 4. Implementovat port a CorelDRAW 2024 adaptér pro 64bit CPython na Windows; rozhraní má vracet výsledek/selhání čitelně pro AI, nikoli vyžadovat od AI generování skriptu.
 5. Ověřit vytvoření otevřeného dokumentu, stránku i geometrii a styl linie; ověřit, že slice nevolá uložení a nevytváří ani nemění výstupní soubor. Kolize a cesta se řeší až v pozdějším slice ukládání.
 6. Spustit doménové a falešné testy bez CorelDRAW v kontejneru; spustit integrační test na licencovaném Windows počítači s CorelDRAW 2024.
-7. Nezávislé kontrolní role zkontrolují testy, soulad kódu/výstupů s architekturou, ADR a invarianty a aktualizaci dokumentace/slice. Před merge je povinné doložené finální lidské review a výslovné schválení. Merge smí technicky provést @copilot jen tehdy, pokud to podporuje jeho právě používaný režim, oprávnění a pravidla repozitáře; jinak jej provede oprávněný člověk. Merge až po vyřešení blokujících nálezů.
+7. Nezávislé kontrolní role zkontrolují testy, soulad kódu/výstupů s architekturou, ADR a invarianty a aktualizaci dokumentace/slice. Změny do výchozí větve procházejí PR. Před merge je povinné doložené finální lidské review a výslovné schválení. Za merge odpovídá vlastník a provádí jej sám, pokud výslovně nepověří jiného; merge až po vyřešení blokujících nálezů podle ADR-0013.
 
 ## Převod návrhu do PR
 

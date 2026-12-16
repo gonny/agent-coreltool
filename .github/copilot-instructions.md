@@ -1,0 +1,9 @@
+# Pokyny GitHub Copilot pro agent-coreltool
+
+Před změnou přečti a dodržuj kořenový [`AGENTS.md`](../AGENTS.md), který obsahuje společná pravidla, postup načtení kontextu a odkazy na závazné dokumenty. Pokud chybí nebo jeho ochrana nedovoluje čtení či zápis, nevytvářej jej, nekopíruj ani neobcházej ochranu; zastav práci na issue/implementaci a zajisti oprávněnou aktivaci. Pokyny v tomto souboru pravidla `AGENTS.md` nenahrazují.
+
+- Implementace a změny chování vyžadují odpovídající issue a vlastníkem schválený slice; přípravné a dokumentační práce schválené vlastníkem místo nich vyžadují schválený rozsah. Ověř příslušné zdroje, issue a převzaté komentáře.
+- První slice vytváří otevřenou stránku podle jednoznačných rozměrů z konverzace s výchozí nebo operátorem změněnou linií našití; neukládá. 30 × 40 mm je příklad, profil není podmínkou. Detaily a výchozí hodnoty určuje [ADR-0014](../docs/adr/0014-rozmery-z-konverzace.md).
+- Zákaznický originál nikdy nepřepisuj a existující výstup jen s výslovným svolením; nejistotu neřeš odhadem ani skrytým opakováním. Vizuální potvrzení grafiky je vždy lidské. Doména neimportuje COM ani transport; CorelDRAW je adaptér za portem.
+- Doménové a falešné testy běží bez CorelDRAW; skutečný integrační test vyžaduje licencovaný Windows/CorelDRAW 2024. Před merge jsou nutné nezávislé kontroly, doložené lidské review a výslovné schválení; merge provádí vlastník, pokud výslovně nepověří jiného. Neprovedenou bránu neoznačuj za úspěšnou.
+- Měkké limity a jejich evidenci řídí orchestrátor, ne vykonávající coding agent ([ADR-0012](../docs/adr/0012-mekke-limity-orchestratora.md)). Bez samostatného výslovného pokynu necommituj, nepushuj, nemerguj ani neprováděj externí zápis. Před ním ověř účet a oprávnění; přístupové údaje nečti ani nevypisuj a neměň firemní AI přihlášení.

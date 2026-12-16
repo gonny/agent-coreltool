@@ -1,65 +1,56 @@
-# Intent projektu agent-coreltool
+# Project intent: agent-coreltool
 
-## Účel
+> - Status: Draft for human approval of the English revision.
+> - Product owner and approver: Jan Šnobl.
+> - Last updated: 2026-12-16.
 
-agent-coreltool je lokální asistovaný workflow pro přípravu grafických podkladů k výrobě štítků v CorelDRAW 2024 na Windows. Agent připraví výrobní dokument, člověk – operátor Etiketou – vloží a upraví grafiku a vizuálně ji potvrdí. Teprve poté agent provede finální technickou kontrolu, přidá výrobní prvky a exportuje výrobní PDF.
+## Purpose
 
-Vlastník produktu a rozhodnutí: Jan Šnobl. Operátor pracovního postupu: Etiketou.
+Help the Etiketou operator prepare label documents in CorelDRAW from plain-language instructions. The operator gets a repeatable starting point without scripting and retains control over the artwork and the decision to proceed.
 
-## Principy
+## Users and stakeholders
 
-- Člověk určuje intent, architekturu a důležitá rozhodnutí; agent implementuje v jejich mezích.
-- Grafiku hodnotí a potvrzuje člověk. Agent nesmí jeho vizuální schválení předstírat ani nahradit.
-- Rozhraní pro AI je v přirozené řeči. AI má mít nástroj, který provede požadovanou operaci, nikoli pokaždé znovu generovat COM skript.
-- Rozměry a operátorovy úpravy výrobních parametrů pocházejí z jednoznačného zadání nebo kontextu konverzace; výchozí linii stanovuje ADR-0014. AI nejasné hodnoty neodhaduje a doptá se. Předdefinovaný výrobní profil není podmínkou.
-- Původní zákaznický soubor se nikdy nepřepisuje. Existující výstup se bez výslovného povolení nepřepisuje.
-- Rozhodnutí, která určují chování projektu, musí být zaznamenána v gitu v dokumentaci/ADR.
-- Vývoj, doménové a falešné testy musí fungovat bez lokální instalace CorelDRAW; skutečná COM integrace se ověřuje na licencovaném Windows počítači.
+- The Etiketou operator enters job requirements, places and edits the artwork, reviews the result, and gives the agent permission to proceed.
+- The product owner approves changes to the product intent and its boundaries.
 
-## Zamýšlený pracovní tok
+## Capabilities and scope
 
-1. Agent vytvoří nový výrobní dokument podle rozměrů a případných upřesnění zadaných operátorem v konverzaci.
-2. Operátor vloží a upraví zákaznickou grafiku a vizuálně ji potvrdí.
-3. V pozdější fázi agent provede finální technické kontroly podle schválených pravidel zakázky, přidá předepsané výrobní prvky a vytvoří výrobní PDF.
-4. Operátor ověří výsledek před výrobou.
+- **Proposed first slice:** Use a tool, not a script generated for each request, to open a new, unsaved CorelDRAW document with one page at the requested label size and a stitch line. Width, height, and units must be unambiguous. The operator may override the [approved line defaults](adr/0014-rozmery-z-konverzace.md) and save the document manually. No production profiles are used. **30 × 40 mm is a verification example, not a required size.** See [Slice 001](slices/001-prvni-stranka.md) for acceptance criteria.
+- **Later workflow:** The operator places, edits, and visually reviews the artwork, then explicitly tells the agent to proceed. Only then may the agent run final technical checks, add approved production elements, and export a production PDF. The operator checks the result before production.
 
-Předání hotového souboru do výrobního programu je odložená pozdější fáze, nikoli součást první verze.
+## Non-goals
 
-## První verze a první slice
+- The agent does not make design decisions or approve artwork on the operator's behalf.
+- **First release:** The agent does not place or edit artwork, add safe zones, bleed, or production elements beyond the stitch line, run final technical checks, export a production PDF, or hand files off to production software.
+- **First slice:** Screenshot capture or comparison and automated saving are also out of scope. Permission to share a screenshot is a data rule, not approval to build a feature. Later features require separate approval.
 
-První slice vytvoří nový otevřený dokument s jedinou stránkou podle rozměrů zadaných operátorem v konverzaci a s linií našití. Výchozí linie je obdélník 1,5 mm od každého okraje, přerušovaná hairline bez radiusu; operátor může její parametry výslovně změnit. Prvním ověřovacím příkladem je šířka 30 mm a výška 40 mm, nikoli pevně daný rozměr či povinný profil ([ADR-0014](adr/0014-rozmery-z-konverzace.md)). Dokument se neukládá; operátor si jej případně uloží sám, vloží a upraví grafiku a vizuálně ji schválí. Automatické ukládání s volbou cesty a řešením kolizí je samostatný pozdější slice dle [ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md).
+## Invariants
 
-Mimo první verzi jsou bezpečná zóna, spadávka, automatické umístění grafiky, technická kontrola grafiky, další výrobní prvky, export výrobního PDF a předání do výrobního programu. Budoucí slice je může přidat pouze na základě schválených rozhodnutí a pravidel; předdefinovaný profil není implicitní podmínkou.
+- **Human go-ahead:** After visually reviewing the work, the operator explicitly tells the agent to proceed, for example, “We can continue” or “Continue.” The agent must not infer approval from a screenshot, an existing file, or a successful tool call, and cannot issue the go-ahead itself.
+- **Production inputs:** Use unambiguous operator instructions and approved defaults; ask for clarification rather than guessing. Finished size, stitch line, safe zone, and bleed are distinct and must not be treated as interchangeable.
+- **File safety:** Never overwrite a customer original or change or close unrelated open documents. On a file collision, stop and ask; do not rename automatically or overwrite an existing output without explicit permission. Report uncertain results without silently retrying, and leave partial documents for the operator to inspect.
+- **Model data boundary:** Jobs have no names. The model may receive dimensions and relevant production settings, and may see the rendered artwork in a CorelDRAW screenshot solely to compare the work or result visually. Do not send customer data or source files, including customer information visible in the screenshot or surrounding interface. Apply this boundary before anything reaches the model, including the first prompt, tool results, and follow-up turns. If an input cannot be made safe, do not send it. The screenshot permission does not replace human approval or expand the first slice.
 
-## Výrobní pojmy a první ověřovací příklad
+## Constraints and fixed context
 
-- Typický štítek má přibližně 30 × 40 mm; známé maximum přibližně 150 × 150 mm není samo o sobě validovaným limitem.
-- Příkladem pro první ověření je stránka šířky 30 mm a výšky 40 mm; stránka je zároveň finální velikost štítku. Jiné platné rozměry jsou součástí zamýšleného obecného chování. Neexistence profilu nebrání vytvoření stránky (ADR-0014).
-- Linie našití je samostatný výrobní pojem: výchozí vnitřní obdélník 1,5 mm od každého okraje, přerušovaná hairline bez radiusu. Operátor může parametry v konverzaci změnit. Linie zůstává součástí první slice podle ADR-0009, její aktuální pravidla určuje ADR-0014.
-- Bezpečná zóna, finální formát, spadávka a linie našití jsou různé pojmy. Nepřevádějí se jeden na druhý ani se neodvozují odhadem; relevantní hodnoty vycházejí ze schválených pravidel a jednoznačného zadání operátora.
-- Design se obvykle drží přibližně 2 mm dovnitř od linie našití, ale posuzuje jej operátor podle konkrétního návrhu a rozměru. První verze design neumísťuje ani neposuzuje.
+The first release runs locally on Windows with licensed CorelDRAW 2024. Local execution does not imply local model inference or approve any model provider. [ADR-0005](adr/0005-platforma-a-integrace.md) records the runtime and integration decisions; the [test strategy](testing.md) defines how to verify them.
 
-## Platforma a provozní hranice
+## Success criteria
 
-- Cílová platforma: Windows a CorelDRAW 2024.
-- Primární orchestrační vrstva: 64bit CPython s COM integrací.
-- Python 3.13, pokud to závislosti dovolí; jinak Python 3.12.
-- První verze je lokální.
-- Vývoj nevyžaduje místní CorelDRAW; integrační ověření vyžaduje licencovaný počítač s CorelDRAW 2024.
+- An operator can request different valid sizes in plain language and get one open, correctly sized page with the expected stitch line, without writing a script or saving a file through the agent. An ambiguous request does not create a document.
+- A failed or uncertain run reports what is known without claiming success or altering unrelated documents.
+- When the later workflow is added, the agent does not proceed past visual review until the operator explicitly gives the go-ahead. A model's visual comparison is not approval.
 
-## Mimo záměr
+## Decision authority
 
-- Automatické rozhodování o vzhledu nebo schválení zákaznické grafiky.
-- Odhadování chybějících nebo nejednoznačných výrobních hodnot z obrázku, rozměru či neúplného zadání; nejde o zákaz převzít hodnoty výslovně sdělené operátorem.
-- Přepisování zákaznického originálu za jakýchkoli okolností; přepis existujícího výstupu bez výslovného svolení.
-- Automatické odeslání výrobního souboru do výrobního programu v první verzi.
-- Plně autonomní schválení nebo merge bez předepsané nezávislé kontroly.
+The agent may make routine implementation choices within the approved slice and existing constraints. The owner must approve changes to scope, production rules, data boundaries, or significant architecture and integration decisions before dependent work proceeds. Follow the [repository rules](../AGENTS.md) for decision records, testing, and review.
 
-## Kritéria úspěchu
+## Open questions
 
-- Operátor dostane opakovatelný dokument ve správném formátu a nemusí ručně generovat COM skripty.
-- Použité rozměry a parametry mají jednoznačný původ v zadání operátora nebo ve schváleném výchozím pravidle; není vyžadováno ID ani verze profilu.
-- Grafiku potvrzuje operátor; automatizace na toto potvrzení navazuje, nenahrazuje je.
-- Rizikové operace jsou bezpečné při chybě nebo kolizi souboru.
-- Výstupy lze ověřovat automaticky tam, kde to dává smysl, a skutečnou CorelDRAW kompatibilitu na licencovaném Windows počítači.
-- Každá implementační změna má přiměřeně úzký issue slice, testy a dokumentaci; přípravné a dokumentační práce schválené vlastníkem issue ani slice nevyžadují.
+- **Before implementation:** Specify the supported ranges, tolerances, numeric behavior, and style mapping under [ADR-0014](adr/0014-rozmery-z-konverzace.md). The AI transport and chat client are not selected here.
+- **Before using real jobs:** Verify the model data boundary in the selected client with synthetic inputs, including the initial prompt, a tool result, and a follow-up. Screenshot handling is not required for the first slice.
+
+## Source context
+
+- The owner's original project brief establishes the purpose and the operator's role. In the 2026-12-16 project conversation, the owner clarified the explicit go-ahead after visual review and which inputs the model may receive. The English wording is a new revision for review.
+- [ADR-0004](adr/0004-asistovany-workflow.md) records human visual approval. [ADR-0007](adr/0007-ochrana-souboru.md) and [ADR-0010](adr/0010-chybove-stavy-prvni-slice.md) define file protection and uncertain outcomes. [ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md) and [ADR-0014](adr/0014-rozmery-z-konverzace.md) define the first slice's no-save boundary and sizing and stitch-line rules.

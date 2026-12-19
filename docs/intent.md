@@ -1,8 +1,9 @@
 # Project intent: agent-coreltool
 
-> - Status: Draft for human approval of the English revision.
+> - Status: Accepted.
 > - Product owner and approver: Jan Šnobl.
-> - Last updated: 2026-12-16.
+> - Approval: Jan Šnobl approved the English text at revision `53e0e64` in the project conversation on 2026-12-19. Slice 001 remains a proposal.
+> - Last updated: 2026-12-19.
 
 ## Purpose
 
@@ -52,5 +53,5 @@ The agent may make routine implementation choices within the approved slice and 
 
 ## Source context
 
-- The owner's original project brief establishes the purpose and the operator's role. In the 2026-12-16 project conversation, the owner clarified the explicit go-ahead after visual review and which inputs the model may receive. The English wording is a new revision for review.
+- The owner's original project brief establishes the purpose and the operator's role. In the 2026-12-16 project conversation, the owner clarified the explicit go-ahead after visual review and which inputs the model may receive.
 - [ADR-0004](adr/0004-asistovany-workflow.md) records human visual approval. [ADR-0007](adr/0007-ochrana-souboru.md) and [ADR-0010](adr/0010-chybove-stavy-prvni-slice.md) define file protection and uncertain outcomes. [ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md) and [ADR-0014](adr/0014-rozmery-z-konverzace.md) define the first slice's no-save boundary and sizing and stitch-line rules.

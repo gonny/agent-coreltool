@@ -1,6 +1,6 @@
 # agent-coreltool
 
-Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v CorelDRAW 2024 na Windows. Slice 001, část 1, je rozpracovaná implementace domény, aplikačního případu, portu a falešného adaptéru; CorelDRAW COM adaptér a integrační test nejsou součástí tohoto kroku.
+Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v CorelDRAW 2024 na Windows. Slice 001 obsahuje doménu, aplikační případ, port, falešný adaptér a CorelDRAW 2024 COM adaptér. Licencovaný Windows/CorelDRAW integrační test je přidán jako přeskočený test; jeho skutečný průběh neprokázaný mimo cílové prostředí.
 
 ## Kde hledat
 

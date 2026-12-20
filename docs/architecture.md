@@ -95,7 +95,6 @@ tests/
 
 - Přesná technologie/transport AI nástroje.
 - Případná budoucí tvorba a správa profilů z konverzace; první implementace výrobní profily nezavádí ani je nevyžaduje.
-- Konkrétní COM volání a pravidla připojení/odpojení CorelDRAW.
 - Konkrétní balíčkovací backend a přesná sada závislostí.
 
 Každá z těchto voleb musí být před implementací, která na ní závisí, doplněna schváleným ADR. Issue slice smí obsahovat pouze návrh takové volby; nenahrazuje schválení ADR vlastníkem.

@@ -42,6 +42,8 @@ Ověřit, že aplikace:
 
 Umístění: `tests/adapters/`.
 
+`CorelDrawDocumentCreation` realizuje port bez importu COM při běhu bez CorelDRAW; falešný `com_client` nahrazuje Dispatch, Application, Document, Page, Layer, Shape a Outline. Testy ověřují pořadí `CreateDocument`, nastavení jednotek, `SetSize`, vytvoření obdélníku, styl a tloušťku, chybové stavy a absenci Save/close/delete metod. Windows závislost `pywin32` je pouze volitelné extra `corel`.
+
 Falešný backend simuluje potřebné chování na hranici portu a zaznamenává volání bez Windows/COM. V první slice testovat mapování jednotek, více platných rozměrů včetně případu se šířkou větší než výška a výchozích i jednotlivě operátorem změněných vlastností linie (odstup, styl, tloušťka, radius), stavy úspěch/chyba, nepřítomnost uzavírání/mazání cizích i vlastních částečných dokumentů po chybě a absenci všech relevantních operací pro uložení nebo kopii výstupu včetně `Save`, `SaveAs`, `SaveAsCopy` a chybových cest. Nepodporovanou nebo nejednoznačnou změnu parametru nelze potichu nahradit jinou. Konkrétní vzorek čárek a barva nejsou ADR předepsány. Testy volby cíle a kolize patří až do slice automatického ukládání. Falešný backend nenahrazuje integrační test skutečného CorelDRAW.
 
 ### 4. Integrační testy CorelDRAW na licencovaném Windows

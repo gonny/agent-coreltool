@@ -2,8 +2,9 @@
 
 > - Status: Accepted.
 > - Product owner and approver: Jan Šnobl.
-> - Approval: Jan Šnobl approved the English text at revision `53e0e64` in the project conversation on 2026-12-19. Slice 001 remains a proposal.
-> - Last updated: 2026-12-19.
+> - Approval: Jan Šnobl approved the English text at revision `53e0e64` in the project conversation on 2026-12-19.
+> - Slice 001: approved and in progress for implementation issue #2 on 2026-12-20.
+> - Last updated: 2026-12-20.
 
 ## Purpose
 

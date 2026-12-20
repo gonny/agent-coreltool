@@ -17,4 +17,14 @@
 
 Zadání stránky a linie se předává jako jednoznačný validovaný požadavek; konkrétní transport přirozenojazyčného nástroje ani forma uložení konverzačního kontextu se tímto ADR nevolí. Ověřovací příklady nevymezují produkční rozsah ani neudělují povolení k práci s produkčními daty. Orientační hodnota 150 × 150 mm z ADR-0006 zůstává nevalidovaná, nikoli schváleným maximem. Před implementací je třeba určit přípustné rozsahy, tolerance, číselný kontrakt a pravidla přesného mapování výchozího či operátorem zvoleného stylu na CorelDRAW; konkrétní vzorek přerušení a barva nejsou tímto rozhodnutím stanoveny. Nejasný výrobní parametr se neodhaduje. ADR-0010 o chybových stavech a ochraně otevřených dokumentů, ADR-0007 o ochraně souborů a lidské posouzení grafiky zůstávají v platnosti.
 
+## Číselný kontrakt schválený 2026-12-20
+
+- Interní jednotka je mm a číselné hodnoty jsou `Decimal`.
+- Podporované vstupní jednotky jsou mm a cm; převod cm na mm je přesný, bez zaokrouhlování.
+- Šířka i výška musí být konečné a větší než nula; není zde žádný tvrdý limit 150 × 150 mm.
+- Odstup linie musí být konečný a větší nebo rovný nule. Musí platit `2 × odstup < menší strana stránky`.
+- Radius musí být konečný a větší nebo rovný nule a nesmí být větší než polovina kratší strany linie.
+- Tolerance geometrických porovnání testů je 0,01 mm. Vstup se tichým zaokrouhlením neupravuje.
+- Neplatné, chybějící, nejednoznačné nebo neproveditelné zadání vede k vysvětlenému odmítnutí bez volání portu vytvářejícího dokument.
+
 Toto rozhodnutí samo nepotvrzuje schválení celého přepracovaného slice ani nenahrazuje nezávislou kontrolu, lidské review a výslovné schválení před merge.

@@ -1,6 +1,7 @@
 # Issue slice 001: Vytvoření první výrobní stránky
 
-- Stav: návrh slice; před vytvořením issue schválit celý slice vlastníkem a začlenit dokumentační základnu včetně aktivního AGENTS.md do výchozí větve po lidském review. Samostatná rozhodnutí níže vlastník schválil; nejde o tvrzení, že schválil celý slice.
+- Stav: **schválený / rozpracovaný** — vlastník Jan Šnobl schválil celý slice a číselný kontrakt dne 2026-12-20. Implementační issue: gonny/agent-coreltool#2.
+- Číselný kontrakt: interní mm a `Decimal`, vstup mm/cm, kladné konečné rozměry bez tvrdého maxima, odstup `>= 0` a `2 × odstup < menší strana`, radius `>= 0` nejvýše polovina kratší strany linie, geometrická tolerance testů 0,01 mm a žádné tiché zaokrouhlování.
 - Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md), [ADR-0014](../adr/0014-rozmery-z-konverzace.md) a [strategie testování](../testing.md). ADR-0014 částečně nahrazuje starší vazbu na profil v ADR-0006/0009.
 - Odpovědný vlastník produktu: Jan Šnobl. Operátor pro vizuální práci: Etiketou.
 

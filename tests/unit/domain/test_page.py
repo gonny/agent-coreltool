@@ -1,0 +1,79 @@
+from decimal import Decimal
+
+import pytest
+
+from agent_coreltool.domain.page import (
+    LineStyle,
+    LineThickness,
+    PageDimensions,
+    StitchLine,
+    ValidationError,
+)
+
+
+def test_verified_30_by_40_example_and_wider_than_tall():
+    portrait = PageDimensions("30", "40")
+    landscape = PageDimensions("50", "20")
+    assert portrait.width_mm == Decimal("30")
+    assert portrait.height_mm == Decimal("40")
+    assert landscape.width_mm == Decimal("50")
+    assert landscape.height_mm == Decimal("20")
+
+
+def test_cm_is_converted_exactly_to_mm():
+    page = PageDimensions("3", "4", "cm", "cm")
+    assert page.width_mm == Decimal("30")
+    assert page.height_mm == Decimal("40")
+
+
+@pytest.mark.parametrize("width,height", [
+    ("0", "40"),
+    ("-1", "40"),
+    ("NaN", "40"),
+    ("Infinity", "40"),
+])
+def test_invalid_dimensions_are_rejected(width, height):
+    with pytest.raises(ValidationError):
+        PageDimensions(width, height)
+
+
+def test_default_stitch_line_preserves_approved_values():
+    line = StitchLine(PageDimensions("30", "40"))
+    assert line.offset_mm == Decimal("1.5")
+    assert line.style is LineStyle.DASHED
+    assert line.thickness.is_hairline
+    assert line.radius_mm == Decimal("0")
+
+
+def test_individual_overrides_preserve_other_defaults():
+    page = PageDimensions("30", "40")
+    offset = StitchLine(page, offset_mm="2")
+    style = StitchLine(page, style=LineStyle.SOLID)
+    thickness = StitchLine(page, thickness=LineThickness.of("0.25"))
+    radius = StitchLine(page, radius_mm="1")
+    assert (offset.offset_mm, offset.style, offset.thickness.is_hairline,
+            offset.radius_mm) == (Decimal("2"), LineStyle.DASHED, True, Decimal("0"))
+    assert (style.offset_mm, style.style, style.thickness.is_hairline,
+            style.radius_mm) == (Decimal("1.5"), LineStyle.SOLID, True, Decimal("0"))
+    assert thickness.thickness.value_mm == Decimal("0.25")
+    assert radius.radius_mm == Decimal("1")
+
+
+def test_unprocessable_geometry_is_rejected():
+    page = PageDimensions("30", "40")
+    with pytest.raises(ValidationError):
+        StitchLine(page, offset_mm="15")
+    with pytest.raises(ValidationError):
+        StitchLine(page, radius_mm="20")
+
+
+def test_geometry_tolerance_does_not_round_input():
+    page = PageDimensions("30", "40")
+    line = StitchLine(page, offset_mm="1.505")
+    assert line.offset_mm == Decimal("1.505")
+
+
+def test_unsupported_thickness_object_is_rejected():
+    page = PageDimensions("30", "40")
+    with pytest.raises(ValidationError):
+        StitchLine(page, thickness="0.25")

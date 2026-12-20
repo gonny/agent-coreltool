@@ -32,6 +32,16 @@ def test_invalid_request_never_calls_port():
     assert fake.calls == []
 
 
+def test_missing_or_unrecognized_unit_never_calls_port():
+    for width_unit in (None, "in", ""):
+        fake = FakeDocumentCreation()
+        outcome = CreatePageUseCase(fake).execute(
+            CreatePageCommand("30", "40", width_unit=width_unit)
+        )
+        assert outcome.state is CreationState.NOT_CREATED
+        assert fake.calls == []
+
+
 def test_explicit_override_reaches_port_without_replacing_defaults():
     fake = FakeDocumentCreation()
     CreatePageUseCase(fake).execute(

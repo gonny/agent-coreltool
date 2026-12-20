@@ -1,4 +1,4 @@
-from agent_coreltool.application.create_page import (
+from agent_coreltool.ports.document_creation import (
     CreationOutcome,
     CreationState,
 )

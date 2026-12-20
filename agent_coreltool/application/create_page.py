@@ -1,5 +1,4 @@
 from decimal import Decimal
-from enum import Enum
 from typing import Optional, Union
 
 from agent_coreltool.domain.page import (
@@ -11,14 +10,11 @@ from agent_coreltool.domain.page import (
     Unit,
     ValidationError,
 )
-from agent_coreltool.ports.document_creation import DocumentCreationPort
-
-
-class CreationState(str, Enum):
-    SUCCESS = "success"
-    NOT_CREATED = "not_created"
-    PARTIAL = "partial"
-    UNKNOWN = "unknown"
+from agent_coreltool.ports.document_creation import (
+    CreationOutcome,
+    CreationState,
+    DocumentCreationPort,
+)
 
 
 class CreatePageCommand:
@@ -34,16 +30,6 @@ class CreatePageCommand:
         self.line_style = line_style
         self.line_thickness = line_thickness
         self.line_radius = line_radius
-
-
-class CreationOutcome:
-    def __init__(self, state: CreationState, message: str,
-                 document_id: Optional[str] = None):
-        self.state = state
-        self.message = message
-        self.document_id = document_id
-
-
 class CreatePageUseCase:
     def __init__(self, document_creation: DocumentCreationPort):
         self.document_creation = document_creation

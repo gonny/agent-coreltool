@@ -77,3 +77,10 @@ def test_unsupported_thickness_object_is_rejected():
     page = PageDimensions("30", "40")
     with pytest.raises(ValidationError):
         StitchLine(page, thickness="0.25")
+
+
+def test_large_decimal_is_not_silently_rounded():
+    page = PageDimensions("123456789012345678901234567890", "40")
+    assert page.width_mm.as_tuple().digits == tuple(
+        int(digit) for digit in "123456789012345678901234567890"
+    )

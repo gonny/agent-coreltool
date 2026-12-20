@@ -29,14 +29,22 @@ Přirozenojazyčným AI nástrojem požádat o založení nového otevřeného d
 
 Způsob mapování přerušované čáry a operátorem změněného stylu na dostupný CorelDRAW styl je technická volba v rámci schváleného požadavku. ADR-0014 nepředepisuje barvu ani konkrétní vzorek/délky čárek; netvrdit opak. Pokud mají být výrobně závazné, vyžadují rozhodnutí vlastníka. Tolerance, přípustné rozsahy, číselný kontrakt a způsob měření geometrie se musí před implementací výslovně určit, viz testovací strategie.
 
-## Rozsah
+## Rozsah celé slice 001
 
 - Doménový vstup rozměrů stránky a parametrů linie a jejich validace; bez povinného profilu.
 - Aplikační případ použití a port pro vytvoření stránky.
-- Minimální AI nástroj v přirozeném jazyce bez závazku k dosud nevybranému transportu.
-- CorelDRAW 2024 COM adaptér pro 64bit CPython/Windows.
-- Falešná implementace portu, doménové/kontraktové/testy adaptéru a Windows integrační test.
-- Bez volání uložení či cílového souboru; ověření linie a absence ukládání.
+- Falešná implementace portu, doménové a kontraktové testy.
+- Bez volání uložení či cílového souboru.
+
+## Rozsah části 1 / issue #2
+
+- Doména, aplikace, výstupní port, falešný adaptér a testy bez CorelDRAW.
+- Schválený číselný kontrakt a aktualizovaná dokumentace.
+
+## Mimo část 1
+
+- CorelDRAW 2024 COM adaptér a licencovaný Windows integrační test.
+- Konkrétní AI transport a obsluha více instancí CorelDRAW.
 
 ## Ne-cíle
 

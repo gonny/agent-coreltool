@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation
 from enum import Enum
+from fractions import Fraction
 from typing import Union
 
 
@@ -39,7 +40,18 @@ def unit_from(value: Union[Unit, str], name: str) -> Unit:
 def millimetres(value: Number, unit: Union[Unit, str], name: str) -> Decimal:
     number = finite_decimal(value, name)
     parsed_unit = unit_from(unit, f"{name} unit")
-    return number if parsed_unit is Unit.MM else number * Decimal("10")
+    if parsed_unit is Unit.MM:
+        return number
+    sign, digits, exponent = number.as_tuple()
+    return Decimal((sign, digits, exponent + 1))
+
+
+def exact_fraction(value: Decimal) -> Fraction:
+    return Fraction(value)
+
+
+def twice(value: Decimal) -> Fraction:
+    return exact_fraction(value) * 2
 
 
 class PageDimensions:
@@ -93,7 +105,7 @@ class StitchLine:
         offset = finite_decimal(offset_mm, "line offset")
         if offset < 0:
             raise ValidationError("line offset must be greater than or equal to zero")
-        if offset * 2 >= min(page.width_mm, page.height_mm):
+        if twice(offset) >= min(exact_fraction(page.width_mm), exact_fraction(page.height_mm)):
             raise ValidationError(
                 "line offset makes the stitch line geometrically inoperable")
 
@@ -115,9 +127,9 @@ class StitchLine:
         radius = finite_decimal(radius_mm, "line radius")
         if radius < 0:
             raise ValidationError("line radius must be greater than or equal to zero")
-        line_width = page.width_mm - offset * 2
-        line_height = page.height_mm - offset * 2
-        if radius > min(line_width, line_height) / 2:
+        line_width = exact_fraction(page.width_mm) - twice(offset)
+        line_height = exact_fraction(page.height_mm) - twice(offset)
+        if exact_fraction(radius) * 2 > min(line_width, line_height):
             raise ValidationError("line radius exceeds half of the shorter line side")
 
         self.offset_mm = offset

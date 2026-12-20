@@ -49,7 +49,7 @@ The agent may make routine implementation choices within the approved slice and 
 
 ## Open questions
 
-- **Before implementation:** Specify the supported ranges, tolerances, numeric behavior, and style mapping under [ADR-0014](adr/0014-rozmery-z-konverzace.md). The AI transport and chat client are not selected here.
+- **Resolved for slice 001 part 1:** Numeric behavior and tolerances are specified in [ADR-0014](adr/0014-rozmery-z-konverzace.md). Concrete line-style mapping for CorelDRAW is a later COM-adapter concern. The AI transport and chat client are not selected here.
 - **Before using real jobs:** Verify the model data boundary in the selected client with synthetic inputs, including the initial prompt, a tool result, and a follow-up. Screenshot handling is not required for the first slice.
 
 ## Source context

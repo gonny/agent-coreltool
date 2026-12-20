@@ -83,6 +83,9 @@ Spouštět z kořene repozitáře; příkazy jsou cílové příkazy navržené 
 # Rychlá sada v kontejneru nebo běžném vývojovém prostředí (bez CorelDRAW)
 python -m pytest -q tests/unit tests/contract tests/adapters
 
+# Včetně CLI transportu bez CorelDRAW
+python -m pytest -q tests/unit tests/contract tests/adapters tests/cli
+
 # Všechny testy kromě označené Windows/Corel integrace
 python -m pytest -q -m "not corel_integration"
 

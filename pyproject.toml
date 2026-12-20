@@ -7,6 +7,9 @@ requires-python = ">=3.12"
 test = ["pytest"]
 corel = ["pywin32"]
 
+[project.scripts]
+agent-coreltool = "agent_coreltool.cli:main"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["corel_integration: requires licensed Windows and CorelDRAW 2024"]

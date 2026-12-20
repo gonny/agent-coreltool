@@ -18,5 +18,6 @@ ADR zaznamenávají důvody a neměnné hranice projektu. Změnu přijatého roz
 | [0012](0012-mekke-limity-orchestratora.md) | **Přijato:** limity 5 implementačních issues a 20 úkolů GitHub coding agenta jsou měkké limity orchestrátora; nahrazuje část ADR-0008 o limitech. Schválil vlastník Jan Šnobl dne 2026-12-14. |
 | [0013](0013-pr-a-odpovednost-vlastnika.md) | **Přijato:** změny do výchozí větve procházejí PR; za merge odpovídá vlastník, který jej provádí, pokud výslovně nepověří jiného. Nezávislé kontroly a lidské review zůstávají. |
 | [0014](0014-rozmery-z-konverzace.md) | **Přijato:** rozměry určuje operátor v konverzaci, profil není podmínkou; 30 × 40 mm je ověřovací příklad a výchozí linii lze operátorem změnit. Částečně nahrazuje ADR-0006/0009. |
+| [0015](0015-cli-json-ai-transport.md) | **Přijato:** CLI s JSON je první AI transport; MCP může být později tenká vrstva nad stejným případem použití. |
 
-ADR 0001–0014 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení ADR-0010 a ADR-0014 samo neznamená schválení celého slice 001 ani lidské review nebo merge dokumentačního PR; tyto kroky zůstávají předpokladem prvního issue.
+ADR 0001–0015 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení jednotlivých ADR samo neznamená schválení celého slice 001 ani lidské review nebo merge; tyto kroky zůstávají předpokladem implementačního issue.

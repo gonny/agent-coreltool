@@ -68,6 +68,12 @@ class Page:
         if self.setsize_error is not None:
             raise self.setsize_error
 
+    def GetBoundingBox(self, x, y, width, height):
+        self.calls.append(
+            ("GetBoundingBox", (x, y, width, height), {})
+        )
+        return 10.0, 20.0, 30.0, 40.0
+
 
 class Document:
     def __init__(self, calls, name="Graphic1", page_error=None):
@@ -174,8 +180,9 @@ def test_default_30_by_40_mapping_and_call_order():
         ("CreateDocument", (), {}),
         ("Unit", (CDR_MILLIMETER,), {}),
         ("SetSize", (30.0, 40.0), {}),
+        ("GetBoundingBox", (0.0, 0.0, 0.0, 0.0), {}),
         ("CreateRectangle2",
-         (1.5, 1.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0), {}),
+         (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0), {}),
         ("Width", 0.0),
         ("CreateOutlineStyle", (2, 1.0, 1.0), {}),
         ("Style", ("outline-style", 2, (1.0, 1.0))),
@@ -196,7 +203,7 @@ def test_wider_than_tall_mapping():
     assert outcome.state is CreationState.SUCCESS
     assert ("SetSize", (50.0, 20.0), {}) in calls
     assert ("CreateRectangle2",
-            (1.5, 1.5, 47.0, 17.0, 0.0, 0.0, 0.0, 0.0), {}) in calls
+            (11.5, 21.5, 47.0, 17.0, 0.0, 0.0, 0.0, 0.0), {}) in calls
 
 
 @pytest.mark.parametrize(
@@ -204,25 +211,25 @@ def test_wider_than_tall_mapping():
     [
         (
             {"line_offset": Decimal("2")},
-            (2.0, 2.0, 26.0, 36.0, 0.0, 0.0, 0.0, 0.0),
+            (12.0, 22.0, 26.0, 36.0, 0.0, 0.0, 0.0, 0.0),
             0.0,
             ("outline-style", 2, (1.0, 1.0)),
         ),
         (
             {"line_style": LineStyle.SOLID},
-            (1.5, 1.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
+            (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
             0.0,
             ("outline-style", 1, (1.0,)),
         ),
         (
             {"line_thickness": Decimal("0.25")},
-            (1.5, 1.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
+            (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
             0.25 * POINTS_PER_MILLIMETER,
             ("outline-style", 2, (1.0, 1.0)),
         ),
         (
             {"line_radius": Decimal("1")},
-            (1.5, 1.5, 27.0, 37.0, 1.0, 1.0, 1.0, 1.0),
+            (11.5, 21.5, 27.0, 37.0, 1.0, 1.0, 1.0, 1.0),
             0.0,
             ("outline-style", 2, (1.0, 1.0)),
         ),

@@ -59,6 +59,7 @@ class CorelDrawDocumentCreation:
                 page.SizeWidth = width_mm
                 page.SizeHeight = height_mm
 
+            page_x, page_y, _, _ = page.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
             line = request.stitch_line
             offset_mm = float(line.offset_mm)
             line_width_mm = width_mm - 2.0 * offset_mm
@@ -70,8 +71,8 @@ class CorelDrawDocumentCreation:
                 layer = document.ActiveLayer
 
             shape = layer.CreateRectangle2(
-                offset_mm,
-                offset_mm,
+                page_x + offset_mm,
+                page_y + offset_mm,
                 line_width_mm,
                 line_height_mm,
                 radius_mm,

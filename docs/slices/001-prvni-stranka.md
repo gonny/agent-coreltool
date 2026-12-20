@@ -70,7 +70,7 @@ Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho u
 - Volitelná závislost je `pywin32` (extra `corel`), přičemž `win32com.client` se importuje pouze uvnitř adaptéru. Výchozí a konfigurovatelný COM ProgID je `CorelDRAW.Application`; zadání jiného ProgID je pouze technická volba pro prostředí, ne změna výrobního pravidla.
 - Připojení je jediné volání `Dispatch(progid)`, bez skrytého retry nebo spuštění alternativní instance. Nový dokument se vytvoří metodou `Application.CreateDocument()` [1].
 - Jednotky dokumentu se nastaví na `cdrMillimeter` (numerická hodnota enum `3`) [2]. Stránka se nastaví metodou `Page.SetSize(width, height)`; kompatibilní fallback nastavuje `SizeWidth` a `SizeHeight` [3].
-- Linie se vytvoří na aktivní vrstě jako `CreateRectangle2(offset, offset, šířka, výška, radius x4)` [4]. Kromě skutečné geometrie adaptér nastaví obrys a odstraní výplň.
+- Linie se vytvoří na aktivní vrstě jako `CreateRectangle2(pageLeft + offset, pageBottom + offset, šířka, výška, radius x4)` [4]. Skutečný lower-left roh stránky adaptér nejprve načte přes `Page.GetBoundingBox` [9], protože souřadnice stránky nemusí začínat v `0,0`. Parametry x/y metody následně používají konvenci lower-left rohu: to odpovídá názvu metody a příkladu oficiálního Programming Guide [7] i tomu, že `Shape.GetBoundingBox` vrací polohu lower-left rohu [8]. Jednotlivá API stránka metody uvádí „upper-left corner“ v rozporu s vlastním názvem, kategorií „bottom corner“ a Programming Guide; adaptér proto používá doloženou lower-left konvenci. Integrační test ověří všech čtyři odstupy s tolerancí 0,01 mm vztažené k bounding boxu stránky i tvaru. Kromě skutečné geometrie adaptér nastaví obrys a odstraní výplň.
 - `Outline.Width` je v bodech: hairline se mapuje na `0.0`; vlastní mm tloušťka se převádí přes 72/25,4 bodů na mm [5]. Přerušovaný styl se vytváří dvěma segmenty přes `Application.CreateOutlineStyle(2, 1.0, 1.0)`; plný styl přes `CreateOutlineStyle(1, 1.0)` [6]. Tyto konkrétní pomocné vzory a barva nejsou výrobně závazné; ADR-0014 je nestanovuje.
 - COM chyba před `CreateDocument()` se mapuje na `NOT_CREATED`, chyba volání `CreateDocument()` na `UNKNOWN`, chyba po potvrzeném vytvoření na `PARTIAL`. Částečný dokument se neuzavírá a nemaže. Identita se sdělí pouze z bezpečně dostupného jména dokumentu; není-li známo, výsledek explicitně označí nejistotu [slice 001, ADR-0010].
 - Adaptér nikdy nevolá `Save`, `SaveAs`, `SaveAsCopy`, `Close` ani `Delete`, nevolí cestu a nevytváří výstupní soubor.
@@ -83,6 +83,9 @@ Oficiální zdroje CorelDRAW 2024-v25:
 4. [Layer.CreateRectangle2](https://community.coreldraw.com/sdk/api/draw/25/m/layer.createrectangle2)
 5. [Outline.Width](https://community.coreldraw.com/sdk/api/draw/25/p/outline.width)
 6. [OutlineStyle / CreateOutlineStyle](https://community.coreldraw.com/sdk/api/draw/25/c/outlinestyle)
+7. [8.6 Working with shapes — CorelDRAW Programming Guide](https://community.coreldraw.com/sdk/w/guide/214/8-6---working-with-shapes)
+8. [Shape.GetBoundingBox](https://community.coreldraw.com/sdk/api/draw/25/m/shape.getboundingbox)
+9. [Page.GetBoundingBox](https://community.coreldraw.com/sdk/api/draw/25/m/page.getboundingbox)
 
 Konkrétní COM rutina je technická implementační volba a ne nahrazuje lidské vizuální potvrzení grafiky.
 

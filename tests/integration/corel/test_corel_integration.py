@@ -56,6 +56,7 @@ def test_real_30_by_40_document_and_no_save(corel_client):
     assert abs(shape.SizeWidth - 27.0) <= 0.01
     assert abs(shape.SizeHeight - 37.0) <= 0.01
     assert abs(shape.Outline.Width) <= 0.01
+    assert_stitch_line_offset(shape, page, 1.5)
 
 
 @pytest.mark.parametrize(
@@ -119,3 +120,17 @@ def test_real_wider_than_tall_document_without_save(corel_client):
     page = document.ActivePage
     assert abs(page.SizeWidth - 50.0) <= 0.01
     assert abs(page.SizeHeight - 20.0) <= 0.01
+    assert page.Shapes.Count == 1
+    shape = page.Shapes.Item(1)
+    assert_stitch_line_offset(shape, page, 1.5)
+
+
+def assert_stitch_line_offset(shape, page, offset):
+    page_x, page_y, page_width, page_height = page.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    x, y, width, height = shape.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
+    assert abs(x - (page_x + offset)) <= 0.01
+    assert abs(y - (page_y + offset)) <= 0.01
+    assert abs((x + width) - (page_x + page_width - offset)) <= 0.01
+    assert abs((y + height) - (page_y + page_height - offset)) <= 0.01

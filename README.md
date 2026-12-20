@@ -25,16 +25,24 @@ python -m agent_coreltool create-page --width 50 --height 20 --width-unit mm --h
 
 Požadavek: „Vytvoř 30 × 40 mm a nastav linii 2 mm od okraje, plnou a tlustou 0,25 mm.“
 python -m agent_coreltool create-page --width 30 --height 40 --line-offset 2 --line-style solid --line-thickness 0.25 --fake
+
+Přidejte volitelnou červenou cut line na okraji stránky:
+
+```text
+python -m agent_coreltool create-page --width 30 --height 40 --cut-line --cut-line-radius 2 --fake
+```
 ```
 
 Stejné zadání lze předat jako JSON objekt pomocí `--json` nebo stdin:
 
 ```text
 python -m agent_coreltool create-page --fake --json '{"width":30,"height":40,"width_unit":"mm","height_unit":"mm"}'
-echo '{"width":30,"height":40,"line_offset":2,"line_style":"solid"}' | python -m agent_coreltool create-page --fake
+echo '{"width":30,"height":40,"line_offset":2,"line_style":"solid","cut_line":true,"cut_line_radius":2}' | python -m agent_coreltool create-page --fake
 ```
 
-Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, `line-offset=1.5 mm`, `line-style=dashed`, `line-thickness=hairline` a `line-radius=0`. Bez `--fake` se CLI připojí k CorelDRAW COM pouze na Windows. Na jiném systému vrátí vysvětlené selhání a nepřepne se tiše na fake.
+Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, `line-offset=1.5 mm`, `line-style=dashed`, `line-thickness=hairline`, `line-radius=0` a cut line vypnutá. Cut line zapne `--cut-line`; její radius nastavuje `--cut-line-radius` (výchozí `0` mm). JSON ekvivalenty jsou `cut_line` a `cut_line_radius`.
+
+Hairline se nastavení pomocí speciální konstanty CorelDRAW `cdrHairline`; číselná hodnota CorelDRAW 2024 je `0.0762` mm (762 desetin mikrometru). Zdrojem je oficiální API vlastnost [Outline.Width](https://community.coreldraw.com/sdk/api/draw/25/p/outline.width) a člen objektového modelu [Outline.SetPropertiesEx](https://community.coreldraw.com/sdk/api/draw/25/m/outline.setpropertiesex).
 
 Každé spuštění vypíše na stdout jeden JSON objekt se stavem `success`, `not_created`, `partial` nebo `unknown`, zprávou `message` a identitou `document_id` nebo `null`. Přepínač `--fake` přidá `adapter="fake"`.
 

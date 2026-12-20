@@ -2,6 +2,7 @@ from decimal import Decimal
 from typing import Optional, Union
 
 from agent_coreltool.domain.page import (
+    CutLine,
     CreatePageRequest,
     LineStyle,
     LineThickness,
@@ -21,7 +22,8 @@ class CreatePageCommand:
     def __init__(self, width, height, width_unit=Unit.MM,
                  height_unit=Unit.MM, line_offset=Decimal("1.5"),
                  line_style=LineStyle.DASHED, line_thickness=None,
-                 line_radius=Decimal("0")):
+                 line_radius=Decimal("0"), cut_line=False,
+                 cut_line_radius=Decimal("0")):
         self.width = width
         self.height = height
         self.width_unit = width_unit
@@ -30,6 +32,8 @@ class CreatePageCommand:
         self.line_style = line_style
         self.line_thickness = line_thickness
         self.line_radius = line_radius
+        self.cut_line = cut_line
+        self.cut_line_radius = cut_line_radius
 class CreatePageUseCase:
     def __init__(self, document_creation: DocumentCreationPort):
         self.document_creation = document_creation
@@ -50,7 +54,13 @@ class CreatePageUseCase:
                 thickness=thickness,
                 radius_mm=command.line_radius,
             )
-            request = CreatePageRequest(page, line)
+            cut_line = None
+            if command.cut_line:
+                cut_line = CutLine(
+                    page,
+                    radius_mm=command.cut_line_radius,
+                )
+            request = CreatePageRequest(page, line, cut_line)
         except ValidationError as error:
             return CreationOutcome(
                 CreationState.NOT_CREATED,

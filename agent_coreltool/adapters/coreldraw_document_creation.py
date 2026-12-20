@@ -9,7 +9,7 @@ from agent_coreltool.ports.document_creation import (
 
 DEFAULT_CORELDRAW_PROGID = "CorelDRAW.Application"
 CDR_MILLIMETER = 3
-POINTS_PER_MILLIMETER = 72.0 / 25.4
+CDR_HAIRLINE = 0.0762
 
 
 class CorelDrawDocumentCreation:
@@ -82,11 +82,6 @@ class CorelDrawDocumentCreation:
             )
 
             outline = shape.Outline
-            if line.thickness.is_hairline:
-                outline.Width = 0.0
-            else:
-                outline.Width = float(line.thickness.value_mm) * POINTS_PER_MILLIMETER
-
             if line.style is LineStyle.DASHED:
                 outline.Style = application.CreateOutlineStyle(
                     2,
@@ -96,11 +91,50 @@ class CorelDrawDocumentCreation:
             else:
                 outline.Style = application.CreateOutlineStyle(1, 1.0)
 
+            if line.thickness.is_hairline:
+                outline.Width = CDR_HAIRLINE
+            else:
+                outline.Width = float(line.thickness.value_mm)
+
             fill = getattr(shape, "Fill", None)
             if fill is not None:
                 apply_no_fill = getattr(fill, "ApplyNoFill", None)
                 if apply_no_fill is not None:
                     apply_no_fill()
+            try:
+                shape.Name = "SEWING_LINE"
+            except Exception:
+                pass
+
+            cut_line = request.cut_line
+            if cut_line is not None:
+                cut_radius_mm = float(cut_line.radius_mm)
+                cut_shape = layer.CreateRectangle2(
+                    page_x,
+                    page_y,
+                    width_mm,
+                    height_mm,
+                    cut_radius_mm,
+                    cut_radius_mm,
+                    cut_radius_mm,
+                    cut_radius_mm,
+                )
+                cut_outline = cut_shape.Outline
+                cut_outline.Style = application.CreateOutlineStyle(1, 1.0)
+                cut_outline.Width = CDR_HAIRLINE
+                try:
+                    cut_outline.Color.RGBAssign(255, 0, 0)
+                except Exception:
+                    pass
+                cut_fill = getattr(cut_shape, "Fill", None)
+                if cut_fill is not None:
+                    apply_no_fill = getattr(cut_fill, "ApplyNoFill", None)
+                    if apply_no_fill is not None:
+                        apply_no_fill()
+                try:
+                    cut_shape.Name = "CUT_LINE"
+                except Exception:
+                    pass
         except Exception:
             document_id = self._document_id(
                 application,

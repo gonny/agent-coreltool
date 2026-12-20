@@ -169,6 +169,52 @@ def test_json_centimetre_units_are_converted_exactly():
     assert request.page.height_mm == Decimal("40")
 
 
+def test_cut_line_argument_and_json_parameters():
+    fake = FakeDocumentCreation()
+    code, payload, _ = run_cli(
+        [
+            "create-page", "--width", "30", "--height", "40",
+            "--cut-line", "--cut-line-radius", "2", "--fake",
+        ],
+        fake_adapter=fake,
+    )
+    assert code == 0
+    assert fake.calls[0].cut_line is not None
+    assert fake.calls[0].cut_line.radius_mm == Decimal("2")
+    assert payload["state"] == "success"
+
+    fake = FakeDocumentCreation()
+    code, _, _ = run_cli(
+        ["create-page", "--fake"],
+        stdin='{"width":30,"height":40,"cut_line":true,"cut_line_radius":1}',
+        fake_adapter=fake,
+    )
+    assert code == 0
+    assert fake.calls[0].cut_line is not None
+    assert fake.calls[0].cut_line.radius_mm == Decimal("1")
+
+
+def test_cut_line_disabled_and_invalid_radius_never_create_document():
+    fake = FakeDocumentCreation()
+    code, _, _ = run_cli(
+        ["create-page", "--fake"],
+        stdin='{"width":30,"height":40,"cut_line":false}',
+        fake_adapter=fake,
+    )
+    assert code == 0
+    assert fake.calls[0].cut_line is None
+
+    code, payload, stderr = run_cli(
+        [
+            "create-page", "--width", "30", "--height", "40",
+            "--cut-line", "--cut-line-radius", "-1", "--fake",
+        ],
+    )
+    assert code == 2
+    assert payload["document_id"] is None
+    assert "cut_line_radius" in stderr
+
+
 @pytest.mark.parametrize(
     "args, stdin",
     [
@@ -187,6 +233,8 @@ def test_json_centimetre_units_are_converted_exactly():
         (["create-page", "--fake"], '["not","an","object"]'),
         (["create-page", "--fake"], '{"width":30,"height":40,"width_unit":"in"}'),
         (["create-page", "--fake"], '{"width":true,"height":40}'),
+        (["create-page", "--fake"], '{"width":30,"height":40,"cut_line":"yes"}'),
+        (["create-page", "--fake"], '{"width":30,"height":40,"cut_line":true,"cut_line_radius":-1}'),
     ],
 )
 def test_rejected_input_never_calls_port(args, stdin):

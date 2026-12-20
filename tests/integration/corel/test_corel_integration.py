@@ -56,10 +56,7 @@ def test_real_30_by_40_document_and_no_save(corel_client):
     assert shape is not None
     assert abs(shape.SizeWidth - 27.0) <= 0.01
     assert abs(shape.SizeHeight - 37.0) <= 0.01
-    if hasattr(shape.Outline, "IsHairline"):
-        assert shape.Outline.IsHairline()
-    else:
-        raise AssertionError("CorelDRAW COM outline exposes no IsHairline method")
+    assert_hairline(shape)
     assert_stitch_line_offset(shape, page, 1.5)
 
 
@@ -206,7 +203,7 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     assert abs(center_x - page_x) <= 0.01
     assert abs(center_width - page_width) <= 0.01
     assert abs(center_y - (page_y + page_height / 2.0)) <= 0.01
-    assert center_line.Outline.IsHairline()
+    assert_hairline(center_line)
 
     left_sewing_x, left_sewing_y, _, left_sewing_height = (
         left_sewing.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
@@ -240,11 +237,10 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     page = application.ActiveDocument.ActivePage
     sewing_shape = find_shape_by_name(page, "SEWING_LINE")
     cut_shape = find_shape_by_name(page, "CUT_LINE")
-    assert sewing_shape is not None
-    assert cut_shape is not None
+    assert page.Shapes.Count == 2
     assert cut_shape.Name == "CUT_LINE"
     assert sewing_shape.Name == "SEWING_LINE"
-    assert cut_shape.Outline.IsHairline()
+    assert_hairline(cut_shape)
     assert cut_shape.Outline.Color.RGBRed == 255
     assert cut_shape.Outline.Color.RGBGreen == 0
     assert cut_shape.Outline.Color.RGBBlue == 0
@@ -266,15 +262,20 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     ).execute(CreatePageCommand("30", "40"))
     assert disabled.state is CreationState.SUCCESS
     page = application.ActiveDocument.ActivePage
-    assert find_shape_by_name(page, "SEWING_LINE") is not None
+    assert page.Shapes.Count == 1
+    assert find_shape_by_name(page, "SEWING_LINE").Name == "SEWING_LINE"
 
 
 def find_shape_by_name(page, name):
     for index in range(1, page.Shapes.Count + 1):
         shape = page.Shapes.Item(index)
-        if getattr(shape, "Name", None) == name:
+        if shape.Name == name:
             return shape
-    return None
+    raise AssertionError(f"Shape not found by Name: {name}")
+
+
+def assert_hairline(shape):
+    assert abs(float(shape.Outline.Width) - 0.0762) <= 0.01
 
 
 def assert_stitch_line_offset(shape, page, offset):

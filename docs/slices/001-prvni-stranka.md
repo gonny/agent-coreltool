@@ -27,13 +27,16 @@ Přirozenojazyčným AI nástrojem požádat o založení nového otevřeného d
 - Chybějící nebo nejednoznačný rozměr či jednotka, případně nejednoznačné pořadí šířky a výšky bez potřebného kontextu: vysvětlit, co je třeba upřesnit, bez volání portu vytvářejícího dokument; neplatné či geometricky neproveditelné zadání bezpečně odmítnout.
 - Selhání před potvrzeným vytvořením: vrátit chybu a stav `nevytvořen`, jen pokud je to ověřeno; jinak `neznámý`. Selhání po potvrzeném vytvoření: vrátit chybu, stav `částečný` a bezpečně zjištěnou identitu; při ztrátě identity stav výslovně označit jako nejistý. Jde o významy stavů, ne o povinný drátový formát.
 
-Způsob mapování přerušované čáry a operátorem změněného stylu na dostupný CorelDRAW styl je technická volba v rámci schváleného požadavku. ADR-0014 nepředepisuje barvu ani konkrétní vzorek/délky čárek; netvrdit opak. Pokud mají být výrobně závazné, vyžadují rozhodnutí vlastníka. Tolerance, přípustné rozsahy, číselný kontrakt a způsob měření geometrie se musí před implementací výslovně určit, viz testovací strategie.
+Způsob mapování přerušované čáry a operátorem změněného stylu na dostupný CorelDRAW styl je technická volba v rámci schváleného požadavku. ADR-0014 nepředepisuje barvu ani konkrétní vzorek/délky čárek; netvrdit opak. Pokud mají být výrobně závazné, vyžadují rozhodnutí vlastníka. Číselný kontrakt a tolerance jsou schváleny v ADR-0014 dne 2026-12-20; testovací strategie popisuje jejich ověření.
 
 ## Rozsah celé slice 001
 
 - Doménový vstup rozměrů stránky a parametrů linie a jejich validace; bez povinného profilu.
 - Aplikační případ použití a port pro vytvoření stránky.
+- Minimální přirozenojazyčný AI nástroj bez závazku k dosud nevybranému transportu.
+- CorelDRAW 2024 COM adaptér pro 64bit CPython/Windows.
 - Falešná implementace portu, doménové a kontraktové testy.
+- Licencovaný Windows/CorelDRAW integrační test.
 - Bez volání uložení či cílového souboru.
 
 ## Rozsah části 1 / issue #2
@@ -53,7 +56,7 @@ Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho u
 ## Plán / úkoly
 
 1. Převzít rozhodnutí o rozměrech, výchozí a operátorem změněné linii z ADR-0014 a o neukládání z ADR-0009; vstupní kontrakt navrhnout bez neodsouhlaseného výběru transportu či dalších produktových hodnot.
-2. Zapsat doménovou specifikaci rozměrů a parametrů linie, včetně hraničních případů a jednotek; před implementací určit rozsahy, tolerance a číselný kontrakt.
+2. Použít doménovou specifikaci rozměrů a parametrů linie, včetně hraničních případů, jednotek, tolerancí a číselného kontraktu schváleného vlastníkem dne 2026-12-20 v ADR-0014.
 3. Napsat jednotkové testy domény, výchozí linie, její úpravy operátorem a různých rozměrů; ověřit očekávané chování před implementací.
 4. Definovat aplikační port a kontraktový test; přidat falešný adapter.
 5. Implementovat minimální přirozenojazyčný vstupní nástroj a případ použití.
@@ -63,12 +66,12 @@ Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho u
 
 ## Závislosti a otázky k potvrzení
 
-- Rozhodnuto vlastníkem v ADR-0014: operátor určuje rozměry v konverzaci; 30 × 40 mm je ověřovací příklad, nikoli povinný profil či pevný rozměr. Výchozí linie je 1,5 mm od okraje, přerušovaná hairline bez radiusu; operátor smí parametry změnit. Přípustné rozsahy, tolerance, číselný kontrakt a přesné mapování stylu je třeba určit před implementací.
+- Rozhodnuto vlastníkem v ADR-0014: operátor určuje rozměry v konverzaci; 30 × 40 mm je ověřovací příklad, nikoli povinný profil či pevný rozměr. Výchozí linie je 1,5 mm od okraje, přerušovaná hairline bez radiusu; operátor smí parametry změnit. Přípustné rozsahy, tolerance a číselný kontrakt vlastník schválil dne 2026-12-20. Přesné mapování stylu na CorelDRAW zůstává otevřené.
 - Rozhodnuto vlastníkem v ADR-0009: první slice neukládá; operátor ukládá sám. Cesta a kolize automatického ukládání patří až do samostatného pozdějšího slice.
-- Kontrakt chyb a ponechání částečného dokumentu vlastník schválil v ADR-0010 dne 2026-12-13. Schválení celého slice je samostatný předpoklad prvního issue. Pokud se kontrakt ukáže jako neproveditelný nebo jej chce vlastník změnit, zastavit závislou práci a vyjasnit rozhodnutí.
+- Kontrakt chyb a ponechání částečného dokumentu vlastník schválil v ADR-0010 dne 2026-12-13. Celý slice 001 vlastník schválil dne 2026-12-20 a issue #2 je založené. Pokud se kontrakt ukáže jako neproveditelný nebo jej chce vlastník změnit, zastavit závislou práci a vyjasnit rozhodnutí.
 - Před implementací ověřit existující COM/API postupy proti oficiální dokumentaci CorelDRAW 2024-v25.
 - Konkrétní AI transport a obsluha více otevřených instancí CorelDRAW jsou otevřené; pokud ovlivní bezpečnost nebo chování, vyžadují rozhodnutí, ne odhad.
 
 ## Limit a hotovo
 
-Jeden issue slice. Platí měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně komentářů, které převezme; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci přeplánuje. Issue nelze založit před schválením celého slice vlastníkem a začleněním dokumentační základny včetně aktivního AGENTS.md do výchozí větve po lidském review. ADR-0010 již schváleno je; schválení samotného ADR nenahrazuje schválení celého slice. Hotovo = všechny akceptační body doložené, všechny povinné testy včetně licencovaného integračního testu skutečně prošly, dokumentace aktualizovaná, nezávislé kontroly uzavřené a lidské review před merge doložené. Neprovedená brána nebo otevřený blokující nález znamená `BLOCKED / NEDOKONČENO`.
+Jeden issue slice. Platí měkké limity orchestrátora 5 implementačních issues na cyklus a 20 úkolů GitHub coding agenta bez ohledu na druh práce včetně komentářů, které převezme; lokální práce Hermese se nepočítá, při dosažení limitu orchestrátor informuje vlastníka a pokračuje jen s jeho schválením, případně práci přeplánuje. Celý slice vlastník schválil dne 2026-12-20, dokumentační základna je v `master` a implementační issue #2 bylo založeno. ADR-0010 již schváleno je; issue #2 závisí na schválení celého slice, nikoli jen tohoto ADR. Hotovo = všechny akceptační body doložené, všechny povinné testy včetně licencovaného integračního testu skutečně prošly, dokumentace aktualizovaná, nezávislé kontroly uzavřené a lidské review před merge doložené. Neprovedená brána nebo otevřený blokující nález znamená `BLOCKED / NEDOKONČENO`.

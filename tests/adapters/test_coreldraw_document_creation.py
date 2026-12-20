@@ -26,6 +26,24 @@ class Outline:
                 calls.append((name, value))
         super().__setattr__(name, value)
 
+    def SetNoOutline(self):
+        self.calls.append(("SetNoOutline", (), {}))
+
+
+class SnapPoint:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+class SnapPoints:
+    def __init__(self, calls):
+        self.calls = calls
+
+    def AddUserSnapPoint(self, x, y):
+        self.calls.append(("AddUserSnapPoint", (x, y), {}))
+        return SnapPoint(x, y)
+
 
 class Shape:
     def __init__(self, calls):
@@ -34,6 +52,7 @@ class Shape:
         self.Fill = Fill(calls)
         self.Name = None
         self.Text = Text(calls)
+        self.SnapPoints = SnapPoints(calls)
 
     def __setattr__(self, name, value):
         if name == "Name":
@@ -115,6 +134,23 @@ class Layer:
             {},
         ))
         return Shape(self.calls)
+
+    def CreateLinearDimension(
+        self,
+        dimension_type,
+        point1,
+        point2,
+        *args,
+        **kwargs,
+    ):
+        self.calls.append((
+            "CreateLinearDimension",
+            (dimension_type, point1, point2, *args),
+            kwargs,
+        ))
+        shape = Shape(self.calls)
+        shape.Dimension = None
+        return shape
 
 
 class Page:
@@ -280,12 +316,14 @@ def test_default_30_by_40_mapping_and_call_order():
     assert ("Width", CDR_HAIRLINE) in calls
     assert ("ApplyNoFill", (), {}) in calls
     assert ("Name", "SEWING_LINE") in calls
+    assert ("Name", "DIMENSION_ANCHOR") in calls
     assert ("Name", "DIMENSION_WIDTH") in calls
     assert ("Name", "DIMENSION_HEIGHT") in calls
-    assert ("TextSize", 6) in calls
-    assert ("CreateArtisticText",
-            (25.0, 13.0, "30,00 mm"),
-            {}) in calls
+    linear_calls = [call for call in calls
+                    if call[0] == "CreateLinearDimension"]
+    assert len(linear_calls) == 2
+    assert linear_calls[0][1][0] == 0
+    assert linear_calls[1][1][0] == 1
 
 
 def test_wider_than_tall_mapping():
@@ -384,7 +422,10 @@ def test_cut_line_disabled_creates_only_sewing_line():
 
     rectangles = [call for call in calls
                   if call[0] == "CreateRectangle2"]
-    assert len(rectangles) == 1
+    assert len(rectangles) == 2
+    assert ("Name", "DIMENSION_ANCHOR") in calls
+    assert ("Name", "SEWING_LINE") in calls
+    assert not any(call == ("Name", "CUT_LINE") for call in calls)
 
 
 def test_dispatch_failure_is_confirmed_not_created_without_create_call():

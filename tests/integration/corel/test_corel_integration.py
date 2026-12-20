@@ -157,15 +157,13 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
 
     application = corel_client.Dispatch("CorelDRAW.Application")
     page = application.ActiveDocument.ActivePage
-    width_dimension = find_shape_by_name(page, "DIMENSION_WIDTH_LINE")
-    height_dimension = find_shape_by_name(page, "DIMENSION_HEIGHT_LINE")
+    width_dimension = find_shape_by_name(page, "DIMENSION_WIDTH")
+    height_dimension = find_shape_by_name(page, "DIMENSION_HEIGHT")
     left_hole = find_shape_by_name(page, "HOLE_LEFT")
     right_hole = find_shape_by_name(page, "HOLE_RIGHT")
     center_line = find_shape_by_name(page, "CENTER_LINE")
     left_sewing = find_shape_by_name(page, "SEWING_LINE_LEFT")
     right_sewing = find_shape_by_name(page, "SEWING_LINE_RIGHT")
-    width_text = find_shape_by_name(page, "DIMENSION_WIDTH")
-    height_text = find_shape_by_name(page, "DIMENSION_HEIGHT")
 
     assert width_dimension is not None
     assert height_dimension is not None
@@ -174,10 +172,10 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     assert center_line is not None
     assert left_sewing is not None
     assert right_sewing is not None
-    assert width_text is not None
-    assert height_text is not None
-    assert width_text.Text.FontProperties.Size == 6
-    assert height_text.Text.FontProperties.Size == 6
+    assert width_dimension.Dimension.Linear.Units == 15
+    assert height_dimension.Dimension.Linear.Units == 15
+    assert width_dimension.Text.FontProperties.Size == 6
+    assert height_dimension.Text.FontProperties.Size == 6
 
     page_x, page_y, page_width, page_height = page.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
@@ -237,7 +235,6 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     page = application.ActiveDocument.ActivePage
     sewing_shape = find_shape_by_name(page, "SEWING_LINE")
     cut_shape = find_shape_by_name(page, "CUT_LINE")
-    assert page.Shapes.Count == 2
     assert cut_shape.Name == "CUT_LINE"
     assert sewing_shape.Name == "SEWING_LINE"
     assert_hairline(cut_shape)
@@ -262,7 +259,6 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     ).execute(CreatePageCommand("30", "40"))
     assert disabled.state is CreationState.SUCCESS
     page = application.ActiveDocument.ActivePage
-    assert page.Shapes.Count == 1
     assert find_shape_by_name(page, "SEWING_LINE").Name == "SEWING_LINE"
 
 

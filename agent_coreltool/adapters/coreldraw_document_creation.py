@@ -102,7 +102,7 @@ class CorelDrawDocumentCreation:
                 )
                 shape.Name = "SEWING_LINE"
 
-            self._create_manual_dimensions(
+            self._create_parallel_dimensions(
                 application,
                 layer,
                 page_x,
@@ -269,7 +269,7 @@ class CorelDrawDocumentCreation:
         outline.Width = CDR_HAIRLINE
         outline.Color.RGBAssign(0, 0, 0)
 
-    def _create_manual_dimensions(
+    def _create_parallel_dimensions(
         self,
         application,
         layer,
@@ -278,122 +278,86 @@ class CorelDrawDocumentCreation:
         width_mm,
         height_mm,
     ):
-        width_line_y = page_y - 5.0
-        height_line_x = page_x - 5.0
+        anchor = layer.CreateRectangle2(
+            page_x,
+            page_y,
+            width_mm,
+            height_mm,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        )
+        anchor_fill = getattr(anchor, "Fill", None)
+        if anchor_fill is not None:
+            apply_no_fill = getattr(anchor_fill, "ApplyNoFill", None)
+            if apply_no_fill is not None:
+                apply_no_fill()
+        try:
+            anchor.Outline.SetNoOutline()
+        except Exception:
+            pass
+        anchor.Name = "DIMENSION_ANCHOR"
 
-        width_dimension = layer.CreateLineSegment(
-            page_x,
-            width_line_y,
-            page_x + width_mm,
-            width_line_y,
-        )
-        width_extension_left = layer.CreateLineSegment(
-            page_x,
-            page_y,
-            page_x,
-            width_line_y,
-        )
-        width_extension_right = layer.CreateLineSegment(
+        snap_points = anchor.SnapPoints
+        bottom_left = snap_points.AddUserSnapPoint(page_x, page_y)
+        bottom_right = snap_points.AddUserSnapPoint(
             page_x + width_mm,
             page_y,
-            page_x + width_mm,
-            width_line_y,
         )
-        height_dimension = layer.CreateLineSegment(
-            height_line_x,
-            page_y,
-            height_line_x,
-            page_y + height_mm,
-        )
-        height_extension_bottom = layer.CreateLineSegment(
-            page_x,
-            page_y,
-            height_line_x,
-            page_y,
-        )
-        height_extension_top = layer.CreateLineSegment(
-            page_x,
-            page_y + height_mm,
-            height_line_x,
-            page_y + height_mm,
-        )
-        width_tick_left = layer.CreateLineSegment(
-            page_x,
-            width_line_y - 1.0,
-            page_x,
-            width_line_y + 1.0,
-        )
-        width_tick_right = layer.CreateLineSegment(
-            page_x + width_mm,
-            width_line_y - 1.0,
-            page_x + width_mm,
-            width_line_y + 1.0,
-        )
-        height_tick_bottom = layer.CreateLineSegment(
-            height_line_x - 1.0,
-            page_y,
-            height_line_x + 1.0,
-            page_y,
-        )
-        height_tick_top = layer.CreateLineSegment(
-            height_line_x - 1.0,
-            page_y + height_mm,
-            height_line_x + 1.0,
-            page_y + height_mm,
-        )
+        top_left = snap_points.AddUserSnapPoint(page_x, page_y + height_mm)
 
-        dimension_shapes = (
-            width_dimension,
-            width_extension_left,
-            width_extension_right,
-            height_dimension,
-            height_extension_bottom,
-            height_extension_top,
-            width_tick_left,
-            width_tick_right,
-            height_tick_bottom,
-            height_tick_top,
+        width_dimension = layer.CreateLinearDimension(
+            0,
+            bottom_left,
+            bottom_right,
+            True,
+            0.0,
+            page_y - 5.0,
+            0,
+            2,
+            True,
+            15,
+            2,
+            False,
+            False,
+            True,
+            "",
+            "",
+            CDR_HAIRLINE,
+            None,
+            None,
+            "Arial",
+            6,
+            None,
         )
-        dimension_names = (
-            "DIMENSION_WIDTH_LINE",
-            "DIMENSION_WIDTH_LINE",
-            "DIMENSION_WIDTH_LINE",
-            "DIMENSION_HEIGHT_LINE",
-            "DIMENSION_HEIGHT_LINE",
-            "DIMENSION_HEIGHT_LINE",
-            "DIMENSION_WIDTH_LINE",
-            "DIMENSION_WIDTH_LINE",
-            "DIMENSION_HEIGHT_LINE",
-            "DIMENSION_HEIGHT_LINE",
-        )
-        for dimension_shape, dimension_name in zip(
-            dimension_shapes,
-            dimension_names,
-        ):
-            self._configure_black_hairline(
-                application,
-                dimension_shape,
-                dashed=False,
-            )
-            dimension_shape.Name = dimension_name
+        width_dimension.Name = "DIMENSION_WIDTH"
 
-        width_text = layer.CreateArtisticText(
-            page_x + width_mm / 2.0,
-            width_line_y - 2.0,
-            f"{width_mm:.2f}".replace(".", ",") + " mm",
+        height_dimension = layer.CreateLinearDimension(
+            1,
+            bottom_left,
+            top_left,
+            True,
+            page_x - 5.0,
+            0.0,
+            0,
+            2,
+            True,
+            15,
+            2,
+            False,
+            False,
+            True,
+            "",
+            "",
+            CDR_HAIRLINE,
+            None,
+            None,
+            "Arial",
+            6,
+            None,
         )
-        height_text = layer.CreateArtisticText(
-            height_line_x - 2.0,
-            page_y + height_mm / 2.0,
-            f"{height_mm:.2f}".replace(".", ",") + " mm",
-        )
-        for text_shape, name in (
-            (width_text, "DIMENSION_WIDTH"),
-            (height_text, "DIMENSION_HEIGHT"),
-        ):
-            text_shape.Name = name
-            font_properties = text_shape.Text.FontProperties
-            font_properties.Size = 6
+        height_dimension.Name = "DIMENSION_HEIGHT"
 
     @staticmethod
     def _document_names(application) -> Optional[set]:

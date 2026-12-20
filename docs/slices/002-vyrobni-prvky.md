@@ -36,7 +36,7 @@ Boční sewing linie nepřijímá `line_radius`; čtvercová stránka se s dírk
 
 ## COM omezení a náhradní postup kót
 
-Oficiální CorelDRAW 2024 API dokumentuje `Layer.CreateLinearDimension` s typy `cdrDimensionHorizontal`/`cdrDimensionVertical`, `cdrDimensionStyleDecimal`, `cdrDimensionUnitMM`, precision a text size [1][2][3]. Implementace vytváří vlastní kreslené kóty mimo stránku, protože aktuální ověřené rozhraní tohoto portu nevydává bezpečné snap-pointy stránky bez přidání pomocných výrobních tvarů. To je explicitní náhradní postup: dvě černé hairline rozměrové čáry, koncové tick segmenty, pomocné úsečky a dva textové objekty `DIMENSION_WIDTH`/`DIMENSION_HEIGHT` s textem `xx,xx mm` a 6 pt. Náhradní postup nenarozměruje stránku a nesází kóty dovnitř.
+Oficiální CorelDRAW 2024 API dokumentuje `Layer.CreateLinearDimension` s typy `cdrDimensionHorizontal`/`cdrDimensionVertical`, `cdrDimensionStyleDecimal`, `cdrDimensionUnitMM`, precision a text size [1][2][3]. Implementace proto používá skutečné parallel linear dimension objekty: pomocný pravoúhlý anchor pokrývá bounding box stránky, dvě vlastní uživatelské snap pointy vymezují šířku a výšku a kóty se vytvoří mimo stránku na ose 5 mm od okraje. Anchor je pojmenovaný `DIMENSION_ANCHOR`, bez výplně a obrysu. Kótové objekty se pojmenují `DIMENSION_WIDTH` a `DIMENSION_HEIGHT`; precision je 2, units `cdrDimensionUnitMM = 15`, style decimal `= 0`, text size `6 pt`. Tento postup nenarozměruje stránku a nesází kóty dovnitř. Ručně kreslený textový fallback se nepoužívá.
 
 Ověřené COM hodnoty:
 

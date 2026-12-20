@@ -54,7 +54,7 @@ První slice vytvoří nový otevřený dokument s jedinou stránkou podle rozm�
 
 Slice 002 rozšiřuje validovaný požadavek o povinné rozměrové kóty a volitelné dírky, center line a boční sewing tvar. Doména drží výchozí 2,5 mm dírku, 3,25 mm odsazení, custom dash 11:11 a geometrickou validaci bočních linií. COM adaptér zůstává za výstupním portem a nesmí změnit invarianty neukládání, ochrany cizích dokumentů a chybových stavů.
 
-Kóty mimo stránku se vytvářejí explicitním kresleným fallbackem, pokud COM rozhraní nedá ověřený bezpomocný snap-point postup. Kóty se nesmějí tichě vypustit. Document size se o ně nezvětšuje. Podrobnosti, názvy objektů a ověřené COM enumy jsou v [slice 002](slices/002-vyrobni-prvky.md).
+Kóty mimo stránku se vytvářejí skutečnými Corel linear dimension objekty přes `Layer.CreateLinearDimension`. Pomocný bezobrysý anchor vytváří snap pointy mimo měnící stránku; kótové objekty se pojmenují a text/units se nastaví přes oficiální API. Document size se o ně nezvětšuje. Podrobnosti, názvy objektů a ověřené COM enumy jsou v [slice 002](slices/002-vyrobni-prvky.md).
 
 ## Navržené Python rozložení
 

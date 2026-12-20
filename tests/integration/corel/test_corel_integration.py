@@ -52,8 +52,8 @@ def test_real_30_by_40_document_and_no_save(corel_client):
     page = document.ActivePage
     assert abs(page.SizeWidth - 30.0) <= 0.01
     assert abs(page.SizeHeight - 40.0) <= 0.01
-    assert page.Shapes.Count == 1
-    shape = page.Shapes.Item(1)
+    shape = find_shape_by_name(page, "SEWING_LINE")
+    assert shape is not None
     assert abs(shape.SizeWidth - 27.0) <= 0.01
     assert abs(shape.SizeHeight - 37.0) <= 0.01
     if hasattr(shape.Outline, "IsHairline"):
@@ -100,7 +100,8 @@ def test_real_individual_line_override(
     assert outcome.state is CreationState.SUCCESS
     document = corel_client.Dispatch("CorelDRAW.Application").ActiveDocument
     assert document.Pages.Count == 1
-    shape = document.ActivePage.Shapes.Item(1)
+    shape = find_shape_by_name(document.ActivePage, "SEWING_LINE")
+    assert shape is not None
     assert abs(
         Decimal(str(shape.SizeWidth))
         - (Decimal("30") - Decimal("2") * offset)
@@ -130,9 +131,93 @@ def test_real_wider_than_tall_document_without_save(corel_client):
     page = document.ActivePage
     assert abs(page.SizeWidth - 50.0) <= 0.01
     assert abs(page.SizeHeight - 20.0) <= 0.01
-    assert page.Shapes.Count == 1
-    shape = page.Shapes.Item(1)
+    shape = find_shape_by_name(page, "SEWING_LINE")
+    assert shape is not None
     assert_stitch_line_offset(shape, page, 1.5)
+
+
+def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
+    from agent_coreltool.adapters.coreldraw_document_creation import (
+        CorelDrawDocumentCreation,
+    )
+    from agent_coreltool.application.create_page import (
+        CreatePageCommand,
+        CreatePageUseCase,
+    )
+    from agent_coreltool.domain.page import SewingShape
+    from agent_coreltool.ports.document_creation import CreationState
+
+    outcome = CreatePageUseCase(
+        CorelDrawDocumentCreation(com_client=corel_client)
+    ).execute(CreatePageCommand(
+        "20",
+        "50",
+        holes=True,
+        center_line=True,
+        sewing_shape=SewingShape.SIDES,
+    ))
+    assert outcome.state is CreationState.SUCCESS
+
+    application = corel_client.Dispatch("CorelDRAW.Application")
+    page = application.ActiveDocument.ActivePage
+    width_dimension = find_shape_by_name(page, "DIMENSION_WIDTH_LINE")
+    height_dimension = find_shape_by_name(page, "DIMENSION_HEIGHT_LINE")
+    left_hole = find_shape_by_name(page, "HOLE_LEFT")
+    right_hole = find_shape_by_name(page, "HOLE_RIGHT")
+    center_line = find_shape_by_name(page, "CENTER_LINE")
+    left_sewing = find_shape_by_name(page, "SEWING_LINE_LEFT")
+    right_sewing = find_shape_by_name(page, "SEWING_LINE_RIGHT")
+    width_text = find_shape_by_name(page, "DIMENSION_WIDTH")
+    height_text = find_shape_by_name(page, "DIMENSION_HEIGHT")
+
+    assert width_dimension is not None
+    assert height_dimension is not None
+    assert left_hole is not None
+    assert right_hole is not None
+    assert center_line is not None
+    assert left_sewing is not None
+    assert right_sewing is not None
+    assert width_text is not None
+    assert height_text is not None
+    assert width_text.Text.FontProperties.Size == 6
+    assert height_text.Text.FontProperties.Size == 6
+
+    page_x, page_y, page_width, page_height = page.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    left_x, left_y, left_width, left_height = left_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    right_x, right_y, right_width, right_height = right_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    assert abs(left_width - 2.5) <= 0.01
+    assert abs(left_height - 2.5) <= 0.01
+    assert abs(right_width - 2.5) <= 0.01
+    assert abs(right_height - 2.5) <= 0.01
+    assert abs((left_x + left_width / 2.0 - page_x) - 3.25) <= 0.01
+    assert abs((page_x + page_width - right_x - right_width / 2.0) - 3.25) <= 0.01
+    assert abs(left_y - (page_y + page_height / 2.0 - 1.25)) <= 0.01
+    assert abs(right_y - (page_y + page_height / 2.0 - 1.25)) <= 0.01
+
+    center_x, center_y, center_width, center_height = (
+        center_line.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
+    )
+    assert abs(center_x - page_x) <= 0.01
+    assert abs(center_width - page_width) <= 0.01
+    assert abs(center_y - (page_y + page_height / 2.0)) <= 0.01
+    assert center_line.Outline.IsHairline()
+
+    left_sewing_x, left_sewing_y, _, left_sewing_height = (
+        left_sewing.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
+    )
+    right_sewing_x, _, _, _ = right_sewing.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    assert abs(left_sewing_x - (page_x + 2.0)) <= 0.01
+    assert abs(right_sewing_x - (page_x + page_width - 2.0)) <= 0.01
+    assert abs(left_sewing_height - 47.0) <= 0.01
+    assert abs(left_sewing_y - (page_y + 1.5)) <= 0.01
 
 
 def test_real_cut_line_enabled_and_disabled(corel_client):
@@ -153,9 +238,10 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     assert enabled.state is CreationState.SUCCESS
     application = corel_client.Dispatch("CorelDRAW.Application")
     page = application.ActiveDocument.ActivePage
-    assert page.Shapes.Count == 2
-    sewing_shape = page.Shapes.Item(1)
-    cut_shape = page.Shapes.Item(2)
+    sewing_shape = find_shape_by_name(page, "SEWING_LINE")
+    cut_shape = find_shape_by_name(page, "CUT_LINE")
+    assert sewing_shape is not None
+    assert cut_shape is not None
     assert cut_shape.Name == "CUT_LINE"
     assert sewing_shape.Name == "SEWING_LINE"
     assert cut_shape.Outline.IsHairline()
@@ -180,8 +266,15 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     ).execute(CreatePageCommand("30", "40"))
     assert disabled.state is CreationState.SUCCESS
     page = application.ActiveDocument.ActivePage
-    assert page.Shapes.Count == 1
-    assert page.Shapes.Item(1).Name == "SEWING_LINE"
+    assert find_shape_by_name(page, "SEWING_LINE") is not None
+
+
+def find_shape_by_name(page, name):
+    for index in range(1, page.Shapes.Count + 1):
+        shape = page.Shapes.Item(index)
+        if getattr(shape, "Name", None) == name:
+            return shape
+    return None
 
 
 def assert_stitch_line_offset(shape, page, offset):

@@ -3,11 +3,13 @@ from decimal import Decimal
 import pytest
 
 from agent_coreltool.domain.page import (
+    HoleSettings,
     CutLine,
     LineStyle,
     LineThickness,
     PageDimensions,
     StitchLine,
+    SewingShape,
     ValidationError,
 )
 
@@ -95,3 +97,51 @@ def test_cut_line_radius_defaults_to_zero_and_rejects_invalid_values():
         CutLine(page, radius_mm="-1")
     with pytest.raises(ValidationError):
         CutLine(page, radius_mm="20")
+
+
+def test_side_sewing_default_and_geometry_validation():
+    page = PageDimensions("30", "40")
+    line = StitchLine(
+        page,
+        offset_mm=None,
+        shape=SewingShape.SIDES,
+    )
+    assert line.shape is SewingShape.SIDES
+    assert line.offset_mm == Decimal("2")
+
+    wide_line = StitchLine(
+        PageDimensions("100", "20"),
+        offset_mm="11",
+        shape=SewingShape.SIDES,
+    )
+    assert wide_line.offset_mm == Decimal("11")
+
+    with pytest.raises(ValidationError):
+        StitchLine(
+            PageDimensions("30", "2"),
+            offset_mm="2",
+            shape=SewingShape.SIDES,
+        )
+    with pytest.raises(ValidationError):
+        StitchLine(
+            page,
+            offset_mm="2",
+            radius_mm="1",
+            shape=SewingShape.SIDES,
+        )
+
+
+def test_holes_defaults_and_invalid_parameters():
+    page = PageDimensions("20", "50")
+    holes = HoleSettings(page)
+    assert holes.diameter_mm == Decimal("2.5")
+    assert holes.offset_mm == Decimal("3.25")
+
+    with pytest.raises(ValidationError):
+        HoleSettings(page, diameter_mm="0")
+    with pytest.raises(ValidationError):
+        HoleSettings(page, offset_mm="-1")
+    with pytest.raises(ValidationError):
+        HoleSettings(page, offset_mm="1")
+    with pytest.raises(ValidationError):
+        HoleSettings(PageDimensions("30", "30"))

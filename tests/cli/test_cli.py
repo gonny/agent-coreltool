@@ -215,6 +215,72 @@ def test_cut_line_disabled_and_invalid_radius_never_create_document():
     assert "cut_line_radius" in stderr
 
 
+def test_slice_002_arguments_and_json_are_passed():
+    fake = FakeDocumentCreation()
+    code, payload, _ = run_cli(
+        [
+            "create-page",
+            "--width", "30",
+            "--height", "40",
+            "--sewing-shape", "sides",
+            "--hole-diameter", "2.5",
+            "--hole-offset", "3.25",
+            "--holes",
+            "--center-line",
+            "--fake",
+        ],
+        fake_adapter=fake,
+    )
+    assert code == 0
+    request = fake.calls[0]
+    assert request.stitch_line.shape.value == "sides"
+    assert request.stitch_line.offset_mm == Decimal("2")
+    assert request.holes.diameter_mm == Decimal("2.5")
+    assert request.holes.offset_mm == Decimal("3.25")
+    assert request.center_line is not None
+    assert payload["adapter"] == "fake"
+
+    fake = FakeDocumentCreation()
+    code, _, _ = run_cli(
+        ["create-page", "--fake"],
+        stdin=json.dumps({
+            "width": 20,
+            "height": 50,
+            "holes": True,
+            "center_line": True,
+            "sewing_shape": "sides",
+        }),
+        fake_adapter=fake,
+    )
+    assert code == 0
+    request = fake.calls[0]
+    assert request.holes is not None
+    assert request.center_line is not None
+    assert request.stitch_line.offset_mm == Decimal("2")
+
+
+@pytest.mark.parametrize(
+    "stdin",
+    [
+        '{"width":30,"height":2,"sewing_shape":"sides"}',
+        '{"width":30,"height":40,"holes":"yes"}',
+        '{"width":30,"height":40,"center_line":"yes"}',
+        '{"width":30,"height":40,"sewing_shape":"unknown"}',
+    ],
+)
+def test_slice_002_invalid_input_never_calls_port(stdin):
+    fake = FakeDocumentCreation()
+    code, payload, stderr = run_cli(
+        ["create-page", "--fake"],
+        stdin=stdin,
+        fake_adapter=fake,
+    )
+    assert code == 2
+    assert payload["state"] == "not_created"
+    assert fake.calls == []
+    assert stderr
+
+
 @pytest.mark.parametrize(
     "args, stdin",
     [
@@ -260,6 +326,31 @@ def test_rejected_input_never_calls_port(args, stdin):
     if "--fake" in args:
         assert payload["adapter"] == "fake"
     assert stderr.getvalue()
+
+
+def test_json_cannot_be_combined_with_new_cli_flags():
+    code, payload, stderr = run_cli(
+        [
+            "create-page",
+            "--width", "30",
+            "--height", "40",
+            "--holes",
+            "--fake",
+            "--json",
+            '{"width":30,"height":40}',
+        ],
+    )
+    assert code == 2
+    assert payload["state"] == "not_created"
+    assert "JSON input cannot be combined" in stderr
+
+    code, payload, stderr = run_cli(
+        ["create-page", "--holes", "--fake"],
+        stdin='{"width":30,"height":40}',
+    )
+    assert code == 2
+    assert payload["state"] == "not_created"
+    assert "JSON input cannot be combined" in stderr
 
 
 def test_domain_rejection_never_calls_fake_port():

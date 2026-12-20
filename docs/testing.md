@@ -50,6 +50,8 @@ Falešný backend simuluje potřebné chování na hranici portu a zaznamenává
 
 Umístění: `tests/integration/corel/`, značka `corel_integration`.
 
+Slice 002 integrace ověřuje povinné kóty mimo dokument, text 6 pt a formát `xx,xx mm`, dvě dírky o průměru 2,5 mm, center line, boční sewing linie o délce výška minus 3 mm a pojmenované objekty s tolerancí 0,01 mm. Tyto integrační testy se v tomto Linuxovém prostředí nespouštějí.
+
 Povinné ověření cílového adaptéru před přijetím/uvedením funkce, která se CorelDRAW dotýká. Spouští se na licencovaném Windows počítači s CorelDRAW 2024 (API verze 25), 64bit Pythonem odpovídající verze a dostupnou COM integrací. V první slice ověřit nový otevřený dokument a jedinou stránku pro první příklad šířky 30 mm a výšky 40 mm i další platný rozměr se šířkou větší než výška; výchozí linii 1,5 mm od každého okraje, přerušovaný styl, hairline a nulový radius, dále jednotlivé podporované úpravy odstupu, stylu, tloušťky a radiusu operátorem a bezpečné chybové chování. U každé úpravy ověřit zachování ostatních výchozích parametrů. Hodnoty a příklady vycházejí z ADR-0014, nikoli z povinného profilu. Ověřit, že slice nevolá ukládání a nevytváří ani nemění výstupní soubor; operátor ukládá sám. Jde o zákaz uložení výstupu slice, nikoli tvrzení, že CorelDRAW či OS nikdy nezapisují své pomocné soubory. Test cíle a kolize patří až do samostatné pozdější slice ukládání. Zákaznický originál se nikdy nepřepisuje. Ověření grafiky/exportu není součástí prvního slice.
 
 Před testem zvolit vyhrazený dočasný pracovní adresář; nepoužívat zákaznické soubory ani reálný výstup. Test nesmí vyžadovat ani zapisovat hesla či tokeny. Pokud test vyžaduje interakci/licenci, operátor ji zajišťuje mimo testovací kód a CI tajemství.

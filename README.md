@@ -1,6 +1,6 @@
 # agent-coreltool
 
-Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v CorelDRAW 2024 na Windows. Projekt je ve fázi dokumentační přípravy; níže uvedená první slice je návrh, nikoli hotová funkce.
+Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v CorelDRAW 2024 na Windows. Slice 001, část 1, je rozpracovaná implementace domény, aplikačního případu, portu a falešného adaptéru; CorelDRAW COM adaptér a integrační test nejsou součástí tohoto kroku.
 
 ## Kde hledat
 
@@ -10,4 +10,4 @@ Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v 
 - [Plán](00-plan-prvni-slice.md) – pořadí práce a její předpoklady; [první slice](docs/slices/001-prvni-stranka.md) – podrobná specifikace a akceptace.
 - [Testovací strategie](docs/testing.md) a [kontrolní vrstvy](docs/control-layers.md) – ověření, prostředí a nezávislé review.
 
-Před založením prvního implementačního issue je nutné schválit celý slice vlastníkem a začlenit dokumentační základnu do výchozí větve po lidském review. Historické kontroly a srovnání v `docs/` zůstávají záznamy, nikoli náhradou aktuálních ADR.
+Slice 001 schválil vlastník Jan Šnobl dne 2026-12-20. Historické kontroly a srovnání v `docs/` zůstávají záznamy, nikoli náhradou aktuálních ADR.

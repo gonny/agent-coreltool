@@ -39,6 +39,7 @@ class CorelDrawDocumentCreation:
             )
 
         try:
+            before_document_names = self._document_names(application)
             document = application.CreateDocument()
         except Exception:
             return CreationOutcome(
@@ -100,7 +101,11 @@ class CorelDrawDocumentCreation:
                 if apply_no_fill is not None:
                     apply_no_fill()
         except Exception:
-            document_id = self._document_id(document)
+            document_id = self._document_id(
+                application,
+                document,
+                before_document_names,
+            )
             if document_id is not None:
                 message = (
                     "A partial CorelDRAW document was left open for operator review "
@@ -117,7 +122,11 @@ class CorelDrawDocumentCreation:
                 document_id,
             )
 
-        document_id = self._document_id(document)
+        document_id = self._document_id(
+            application,
+            document,
+            before_document_names,
+        )
         if document_id is None:
             message = (
                 "CorelDRAW document created and configured, but document identity "
@@ -132,11 +141,41 @@ class CorelDrawDocumentCreation:
         )
 
     @staticmethod
-    def _document_id(document) -> Optional[str]:
+    def _document_names(application) -> Optional[set]:
+        try:
+            documents = application.Documents
+            count = int(documents.Count)
+            names = set()
+            for index in range(1, count + 1):
+                name = documents.Item(index).Name
+                if isinstance(name, str) and name.strip():
+                    names.add(name.strip())
+            return names
+        except Exception:
+            return None
+
+    @staticmethod
+    def _document_id(application, document, before_names) -> Optional[str]:
         try:
             name = document.Name
         except Exception:
             return None
-        if isinstance(name, str) and name.strip():
-            return name.strip()
+        if not isinstance(name, str) or not name.strip():
+            return None
+        name = name.strip()
+        if before_names is not None and name in before_names:
+            return None
+
+        try:
+            documents = application.Documents
+            count = int(documents.Count)
+            matching = 0
+            for index in range(1, count + 1):
+                candidate = documents.Item(index).Name
+                if isinstance(candidate, str) and candidate.strip() == name:
+                    matching += 1
+            if matching == 1:
+                return name
+        except Exception:
+            return None
         return None

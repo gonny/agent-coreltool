@@ -84,17 +84,30 @@ class Document:
         super().__setattr__(name, value)
 
 
+class Documents:
+    def __init__(self, document):
+        self.document = document
+        self.Count = 0
+
+    def Item(self, index):
+        if index == 1 and self.document is not None:
+            return self.document
+        raise IndexError("document not found")
+
+
 class Application:
     def __init__(self, calls, document=None, create_error=None):
         self.calls = calls
         self.document = document
         self.create_error = create_error
         self.Visible = None
+        self.Documents = Documents(document)
 
     def CreateDocument(self):
         self.calls.append(("CreateDocument", (), {}))
         if self.create_error is not None:
             raise self.create_error
+        self.Documents.Count = 1
         return self.document
 
     def CreateOutlineStyle(self, dash_dot_count, *lengths):

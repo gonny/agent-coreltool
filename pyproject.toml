@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 
 [project.optional-dependencies]
 test = ["pytest"]
+corel = ["pywin32"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

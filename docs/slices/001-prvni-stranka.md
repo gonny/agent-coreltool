@@ -1,6 +1,7 @@
 # Issue slice 001: Vytvoření první výrobní stránky
 
 - Stav: **schválený / rozpracovaný** — vlastník Jan Šnobl schválil celý slice a číselný kontrakt dne 2026-12-20. Implementační issue: gonny/agent-coreltool#2.
+- Stav části 2: **implementováno bez skutečného Windows/CorelDRAW běhu** — část 2 issue gonny/agent-coreltool#4 přidává COM adaptér a falešné COM testy; licencovaný integrační test není ve Linuxovém prostředí spouštěn.
 - Číselný kontrakt: interní mm a `Decimal`, vstup mm/cm, kladné konečné rozměry bez tvrdého maxima, odstup `>= 0` a `2 × odstup < menší strana`, radius `>= 0` nejvýše polovina kratší strany linie, geometrická tolerance testů 0,01 mm a žádné tiché zaokrouhlování.
 - Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md), [ADR-0014](../adr/0014-rozmery-z-konverzace.md) a [strategie testování](../testing.md). ADR-0014 částečně nahrazuje starší vazbu na profil v ADR-0006/0009.
 - Odpovědný vlastník produktu: Jan Šnobl. Operátor pro vizuální práci: Etiketou.
@@ -63,6 +64,27 @@ Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho u
 6. Implementovat CorelDRAW 2024 COM adapter a explicitní mapování chyb; nepropouštět COM do domény.
 7. Spustit container suite a následně licencovaný Windows/Corel integrační test; doložit prostředí a výstup.
 8. Nezávisle provést tři kontrolní vrstvy; opravit blokující nálezy a aktualizovat dokumentaci/slice.
+
+## Část 2: CorelDRAW COM mapování
+
+- Volitelná závislost je `pywin32` (extra `corel`), přičemž `win32com.client` se importuje pouze uvnitř adaptéru. Výchozí a konfigurovatelný COM ProgID je `CorelDRAW.Application`; zadání jiného ProgID je pouze technická volba pro prostředí, ne změna výrobního pravidla.
+- Připojení je jediné volání `Dispatch(progid)`, bez skrytého retry nebo spuštění alternativní instance. Nový dokument se vytvoří metodou `Application.CreateDocument()` [1].
+- Jednotky dokumentu se nastaví na `cdrMillimeter` (numerická hodnota enum `3`) [2]. Stránka se nastaví metodou `Page.SetSize(width, height)`; kompatibilní fallback nastavuje `SizeWidth` a `SizeHeight` [3].
+- Linie se vytvoří na aktivní vrstě jako `CreateRectangle2(offset, offset, šířka, výška, radius x4)` [4]. Kromě skutečné geometrie adaptér nastaví obrys a odstraní výplň.
+- `Outline.Width` je v bodech: hairline se mapuje na `0.0`; vlastní mm tloušťka se převádí přes 72/25,4 bodů na mm [5]. Přerušovaný styl se vytváří dvěma segmenty přes `Application.CreateOutlineStyle(2, 1.0, 1.0)`; plný styl přes `CreateOutlineStyle(1, 1.0)` [6]. Tyto konkrétní pomocné vzory a barva nejsou výrobně závazné; ADR-0014 je nestanovuje.
+- COM chyba před `CreateDocument()` se mapuje na `NOT_CREATED`, chyba volání `CreateDocument()` na `UNKNOWN`, chyba po potvrzeném vytvoření na `PARTIAL`. Částečný dokument se neuzavírá a nemaže. Identita se sdělí pouze z bezpečně dostupného jména dokumentu; není-li známo, výsledek explicitně označí nejistotu [slice 001, ADR-0010].
+- Adaptér nikdy nevolá `Save`, `SaveAs`, `SaveAsCopy`, `Close` ani `Delete`, nevolí cestu a nevytváří výstupní soubor.
+
+Oficiální zdroje CorelDRAW 2024-v25:
+
+1. [Application.CreateDocument](https://community.coreldraw.com/sdk/api/draw/25/m/application.createdocument)
+2. [Document.Unit / cdrMillimeter](https://community.coreldraw.com/sdk/api/draw/25/p/document.unit)
+3. [Page.SetSize](https://community.coreldraw.com/sdk/api/designer/25/m/page.setsize)
+4. [Layer.CreateRectangle2](https://community.coreldraw.com/sdk/api/draw/25/m/layer.createrectangle2)
+5. [Outline.Width](https://community.coreldraw.com/sdk/api/draw/25/p/outline.width)
+6. [OutlineStyle / CreateOutlineStyle](https://community.coreldraw.com/sdk/api/draw/25/c/outlinestyle)
+
+Konkrétní COM rutina je technická implementační volba a ne nahrazuje lidské vizuální potvrzení grafiky.
 
 ## Závislosti a otázky k potvrzení
 

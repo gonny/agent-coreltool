@@ -4,7 +4,7 @@ import pytest
 
 from agent_coreltool.adapters.coreldraw_document_creation import (
     CDR_MILLIMETER,
-    POINTS_PER_MILLIMETER,
+    CDR_HAIRLINE,
     CorelDrawDocumentCreation,
 )
 from agent_coreltool.application.create_page import CreatePageCommand
@@ -17,6 +17,7 @@ class Outline:
         self.calls = calls
         self.Width = None
         self.Style = None
+        self.Color = Color(calls)
 
     def __setattr__(self, name, value):
         if name in ("Width", "Style"):
@@ -28,8 +29,25 @@ class Outline:
 
 class Shape:
     def __init__(self, calls):
+        self.calls = calls
         self.Outline = Outline(calls)
         self.Fill = Fill(calls)
+        self.Name = None
+
+    def __setattr__(self, name, value):
+        if name == "Name":
+            calls = getattr(self, "calls", None)
+            if calls is not None and value is not None:
+                calls.append(("Name", value))
+        super().__setattr__(name, value)
+
+
+class Color:
+    def __init__(self, calls):
+        self.calls = calls
+
+    def RGBAssign(self, red, green, blue):
+        self.calls.append(("RGBAssign", (red, green, blue), {}))
 
 
 class Fill:
@@ -160,8 +178,13 @@ def request_for(width="30", height="40", **overrides):
         thickness=thickness,
         radius_mm=command.line_radius,
     )
-    from agent_coreltool.domain.page import CreatePageRequest
-    return CreatePageRequest(page, line)
+    from agent_coreltool.domain.page import CreatePageRequest, CutLine
+    cut_line = (
+        CutLine(page, radius_mm=overrides.pop("cut_line_radius", Decimal("0")))
+        if overrides.pop("cut_line", False)
+        else None
+    )
+    return CreatePageRequest(page, line, cut_line)
 
 
 def test_default_30_by_40_mapping_and_call_order():
@@ -183,10 +206,11 @@ def test_default_30_by_40_mapping_and_call_order():
         ("GetBoundingBox", (0.0, 0.0, 0.0, 0.0), {}),
         ("CreateRectangle2",
          (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0), {}),
-        ("Width", 0.0),
         ("CreateOutlineStyle", (2, 1.0, 1.0), {}),
         ("Style", ("outline-style", 2, (1.0, 1.0))),
+        ("Width", CDR_HAIRLINE),
         ("ApplyNoFill", (), {}),
+        ("Name", "SEWING_LINE"),
     ]
 
 
@@ -212,25 +236,25 @@ def test_wider_than_tall_mapping():
         (
             {"line_offset": Decimal("2")},
             (12.0, 22.0, 26.0, 36.0, 0.0, 0.0, 0.0, 0.0),
-            0.0,
+            CDR_HAIRLINE,
             ("outline-style", 2, (1.0, 1.0)),
         ),
         (
             {"line_style": LineStyle.SOLID},
             (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
-            0.0,
+            CDR_HAIRLINE,
             ("outline-style", 1, (1.0,)),
         ),
         (
             {"line_thickness": Decimal("0.25")},
             (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
-            0.25 * POINTS_PER_MILLIMETER,
+            0.25,
             ("outline-style", 2, (1.0, 1.0)),
         ),
         (
             {"line_radius": Decimal("1")},
             (11.5, 21.5, 27.0, 37.0, 1.0, 1.0, 1.0, 1.0),
-            0.0,
+            CDR_HAIRLINE,
             ("outline-style", 2, (1.0, 1.0)),
         ),
     ],
@@ -251,6 +275,42 @@ def test_individual_line_overrides(
     assert ("CreateRectangle2", expected_rectangle, {}) in calls
     assert ("Width", expected_width) in calls
     assert ("Style", expected_style) in calls
+
+
+def test_cut_line_enabled_creates_second_named_red_hairline_rectangle():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for("30", "40", cut_line=True,
+                    cut_line_radius=Decimal("2"))
+    )
+
+    assert outcome.state is CreationState.SUCCESS
+    assert ("CreateRectangle2",
+            (10.0, 20.0, 30.0, 40.0, 2.0, 2.0, 2.0, 2.0),
+            {}) in calls
+    assert ("Width", CDR_HAIRLINE) in calls
+    assert ("RGBAssign", (255, 0, 0), {}) in calls
+    assert ("Name", "CUT_LINE") in calls
+    assert ("Name", "SEWING_LINE") in calls
+
+
+def test_cut_line_disabled_creates_only_sewing_line():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for("30", "40")
+    )
+
+    rectangles = [call for call in calls
+                  if call[0] == "CreateRectangle2"]
+    assert len(rectangles) == 1
 
 
 def test_dispatch_failure_is_confirmed_not_created_without_create_call():

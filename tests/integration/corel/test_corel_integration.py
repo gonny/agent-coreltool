@@ -1,5 +1,6 @@
 import struct
 import sys
+from decimal import Decimal
 
 import pytest
 
@@ -55,17 +56,20 @@ def test_real_30_by_40_document_and_no_save(corel_client):
     shape = page.Shapes.Item(1)
     assert abs(shape.SizeWidth - 27.0) <= 0.01
     assert abs(shape.SizeHeight - 37.0) <= 0.01
-    assert abs(shape.Outline.Width) <= 0.01
+    if hasattr(shape.Outline, "IsHairline"):
+        assert shape.Outline.IsHairline()
+    else:
+        raise AssertionError("CorelDRAW COM outline exposes no IsHairline method")
     assert_stitch_line_offset(shape, page, 1.5)
 
 
 @pytest.mark.parametrize(
     "offset,style,thickness,radius",
     [
-        (2.0, "dashed", None, 0.0),
-        (1.5, "solid", None, 0.0),
-        (1.5, "dashed", 0.25, 0.0),
-        (1.5, "dashed", None, 1.0),
+        (Decimal("2"), "dashed", None, Decimal("0")),
+        (Decimal("1.5"), "solid", None, Decimal("0")),
+        (Decimal("1.5"), "dashed", Decimal("0.25"), Decimal("0")),
+        (Decimal("1.5"), "dashed", None, Decimal("1")),
     ],
 )
 def test_real_individual_line_override(
@@ -97,8 +101,14 @@ def test_real_individual_line_override(
     document = corel_client.Dispatch("CorelDRAW.Application").ActiveDocument
     assert document.Pages.Count == 1
     shape = document.ActivePage.Shapes.Item(1)
-    assert abs(shape.SizeWidth - (30.0 - 2.0 * offset)) <= 0.01
-    assert abs(shape.SizeHeight - (40.0 - 2.0 * offset)) <= 0.01
+    assert abs(
+        Decimal(str(shape.SizeWidth))
+        - (Decimal("30") - Decimal("2") * offset)
+    ) <= Decimal("0.01")
+    assert abs(
+        Decimal(str(shape.SizeHeight))
+        - (Decimal("40") - Decimal("2") * offset)
+    ) <= Decimal("0.01")
 
 
 def test_real_wider_than_tall_document_without_save(corel_client):
@@ -123,6 +133,55 @@ def test_real_wider_than_tall_document_without_save(corel_client):
     assert page.Shapes.Count == 1
     shape = page.Shapes.Item(1)
     assert_stitch_line_offset(shape, page, 1.5)
+
+
+def test_real_cut_line_enabled_and_disabled(corel_client):
+    from agent_coreltool.adapters.coreldraw_document_creation import (
+        CorelDrawDocumentCreation,
+    )
+    from agent_coreltool.application.create_page import (
+        CreatePageCommand,
+        CreatePageUseCase,
+    )
+    from agent_coreltool.ports.document_creation import CreationState
+
+    enabled = CreatePageUseCase(
+        CorelDrawDocumentCreation(com_client=corel_client)
+    ).execute(CreatePageCommand(
+        "30", "40", cut_line=True, cut_line_radius=Decimal("2")
+    ))
+    assert enabled.state is CreationState.SUCCESS
+    application = corel_client.Dispatch("CorelDRAW.Application")
+    page = application.ActiveDocument.ActivePage
+    assert page.Shapes.Count == 2
+    sewing_shape = page.Shapes.Item(1)
+    cut_shape = page.Shapes.Item(2)
+    assert cut_shape.Name == "CUT_LINE"
+    assert sewing_shape.Name == "SEWING_LINE"
+    assert cut_shape.Outline.IsHairline()
+    assert cut_shape.Outline.Color.RGBRed == 255
+    assert cut_shape.Outline.Color.RGBGreen == 0
+    assert cut_shape.Outline.Color.RGBBlue == 0
+    assert abs(cut_shape.SizeWidth - 30.0) <= 0.01
+    assert abs(cut_shape.SizeHeight - 40.0) <= 0.01
+    page_x, page_y, page_width, page_height = page.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    cut_x, cut_y, cut_width, cut_height = cut_shape.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    assert abs(cut_x - page_x) <= 0.01
+    assert abs(cut_y - page_y) <= 0.01
+    assert abs(cut_width - page_width) <= 0.01
+    assert abs(cut_height - page_height) <= 0.01
+
+    disabled = CreatePageUseCase(
+        CorelDrawDocumentCreation(com_client=corel_client)
+    ).execute(CreatePageCommand("30", "40"))
+    assert disabled.state is CreationState.SUCCESS
+    page = application.ActiveDocument.ActivePage
+    assert page.Shapes.Count == 1
+    assert page.Shapes.Item(1).Name == "SEWING_LINE"
 
 
 def assert_stitch_line_offset(shape, page, offset):

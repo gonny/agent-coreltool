@@ -3,6 +3,8 @@
 - Stav: **schválený / rozpracovaný** — vlastník Jan Šnobl schválil celý slice a číselný kontrakt dne 2026-12-20. Implementační issue: gonny/agent-coreltool#2.
 - Stav části 2: **implementováno bez skutečného Windows/CorelDRAW běhu** — část 2 issue gonny/agent-coreltool#4 přidává COM adaptér a falešné COM testy; licencovaný integrační test není ve Linuxovém prostředí spouštěn.
 - Stav části 3: **implementováno CLI s JSON transportem bez skutečného Windows/CorelDRAW běhu** — část 3 issue gonny/agent-coreltool#6 přidává vstupní adaptér nad existujícím případem použití a falešný režim; licencovaný integrační test zůstává samostatnou cílovou bránou.
+- Stav opravy: **řeší issue gonny/agent-coreltool#9** — opravuje skutečné mapování hairline, jednotky tloušťky a přidává volitelnou cut line. Skutečný Windows/CorelDRAW běh nebyl v tomto prostředí proveden.
+- Stav Windows běhu: issue gonny/agent-coreltool#8 doložil, že stránky se vytvářejí a CLI vrací success, ale dva invarianty selhaly: `Outline.Width = 0` vytvořil výchozí 0,2 mm místo hairline a integrační float override nebyl podle číselného kontraktu. Tyto problémy řeší oprava issue #9; integrační brána se spustí na licencovaném Windows/CorelDRAW 2024 vlastníkem a tento run ji nyní nepředstavuje jako prošlou.
 - Číselný kontrakt: interní mm a `Decimal`, vstup mm/cm, kladné konečné rozměry bez tvrdého maxima, odstup `>= 0` a `2 × odstup < menší strana`, radius `>= 0` nejvýše polovina kratší strany linie, geometrická tolerance testů 0,01 mm a žádné tiché zaokrouhlování.
 - Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md), [ADR-0014](../adr/0014-rozmery-z-konverzace.md) a [strategie testování](../testing.md). ADR-0014 částečně nahrazuje starší vazbu na profil v ADR-0006/0009.
 - Odpovědný vlastník produktu: Jan Šnobl. Operátor pro vizuální práci: Etiketou.
@@ -72,7 +74,8 @@ Výrobní profily a jejich správa; bezpečná zóna, spadávka, design a jeho u
 - Připojení je jediné volání `Dispatch(progid)`, bez skrytého retry nebo spuštění alternativní instance. Nový dokument se vytvoří metodou `Application.CreateDocument()` [1].
 - Jednotky dokumentu se nastaví na `cdrMillimeter` (numerická hodnota enum `3`) [2]. Stránka se nastaví metodou `Page.SetSize(width, height)`; kompatibilní fallback nastavuje `SizeWidth` a `SizeHeight` [3].
 - Linie se vytvoří na aktivní vrstě jako `CreateRectangle2(pageLeft + offset, pageBottom + offset, šířka, výška, radius x4)` [4]. Skutečný lower-left roh stránky adaptér nejprve načte přes `Page.GetBoundingBox` [9], protože souřadnice stránky nemusí začínat v `0,0`. Parametry x/y metody následně používají konvenci lower-left rohu: to odpovídá názvu metody a příkladu oficiálního Programming Guide [7] i tomu, že `Shape.GetBoundingBox` vrací polohu lower-left rohu [8]. Jednotlivá API stránka metody uvádí „upper-left corner“ v rozporu s vlastním názvem, kategorií „bottom corner“ a Programming Guide; adaptér proto používá doloženou lower-left konvenci. Integrační test ověří všech čtyři odstupy s tolerancí 0,01 mm vztažené k bounding boxu stránky i tvaru. Kromě skutečné geometrie adaptér nastaví obrys a odstraní výplň.
-- `Outline.Width` je v bodech: hairline se mapuje na `0.0`; vlastní mm tloušťka se převádí přes 72/25,4 bodů na mm [5]. Přerušovaný styl se vytváří dvěma segmenty přes `Application.CreateOutlineStyle(2, 1.0, 1.0)`; plný styl přes `CreateOutlineStyle(1, 1.0)` [6]. Tyto konkrétní pomocné vzory a barva nejsou výrobně závazné; ADR-0014 je nestanovuje.
+- `Outline.Width` je v jednotkách dokumentu. Document.Unit je `cdrMillimeter`, proto se číselná tloušťka nastavuje přímo jako `float` hodnoty v mm, bez převodu na body. Hairline se nastavuje jako speciální hodnota `cdrHairline`, nikoli jako `0.0` (které outline odstraní). Číselná hodnota konstanty CorelDRAW je `0.0762` mm (762 desetin mikrometru); adaptér ji používá jako `CDR_HAIRLINE` [5,10]. Přerušovaný styl se vytvoří dvěma segmenty přes `Application.CreateOutlineStyle(2, 1.0, 1.0)`; plný styl přes `CreateOutlineStyle(1, 1.0)` [6]. Při nastavení hairline se styl nastaví před šířku, aby se hairline neztratila. Konkrétní pomocný vzorek není výrobně závazný.
+- Volitelná cut line je druhý samostatný obdélník na bounding boxu stránky: offset 0, rozměr stránky, radius z validovaného parametru, solid hairline, žádný fill a RGB červená `(255,0,0)`. Bez zapnutí se nevytváří. Linie se pojmenují `SEWING_LINE` a `CUT_LINE`, podporuje-li shape API pojmenování.
 - COM chyba před `CreateDocument()` se mapuje na `NOT_CREATED`, chyba volání `CreateDocument()` na `UNKNOWN`, chyba po potvrzeném vytvoření na `PARTIAL`. Částečný dokument se neuzavírá a nemaže. Identita se sdělí pouze z bezpečně dostupného jména dokumentu; není-li známo, výsledek explicitně označí nejistotu [slice 001, ADR-0010].
 - Adaptér nikdy nevolá `Save`, `SaveAs`, `SaveAsCopy`, `Close` ani `Delete`, nevolí cestu a nevytváří výstupní soubor.
 
@@ -87,14 +90,15 @@ Oficiální zdroje CorelDRAW 2024-v25:
 7. [8.6 Working with shapes — CorelDRAW Programming Guide](https://community.coreldraw.com/sdk/w/guide/214/8-6---working-with-shapes)
 8. [Shape.GetBoundingBox](https://community.coreldraw.com/sdk/api/draw/25/m/shape.getboundingbox)
 9. [Page.GetBoundingBox](https://community.coreldraw.com/sdk/api/draw/25/m/page.getboundingbox)
+10. [Outline.SetPropertiesEx / cdrHairline konstanta](https://community.coreldraw.com/sdk/api/draw/25/m/outline.setpropertiesex)
 
 Konkrétní COM rutina je technická implementační volba a ne nahrazuje lidské vizuální potvrzení grafiky.
 
 ## Část 3: CLI s JSON
 
 - AI/operátor používá příkaz `python -m agent_coreltool create-page` nebo případný konzolový entry point stejného vstupního adaptéru.
-- Vstup lze zadat argumenty nebo jediným JSON objektem přes `--json` / stdin. Pole jsou `width`, `height`, `width_unit`, `height_unit`, `line_offset`, `line_style`, `line_thickness` a `line_radius`.
-- Výchozí jednotky jsou mm; výchozí linie zůstává 1,5 mm, dashed, hairline a radius 0.
+- Vstup lze zadat argumenty nebo jediným JSON objektem přes `--json` / stdin. Pole jsou `width`, `height`, `width_unit`, `height_unit`, `line_offset`, `line_style`, `line_thickness`, `line_radius`, `cut_line` a `cut_line_radius`. CLI přepínače jsou `--cut-line` a `--cut-line-radius`.
+- Výchozí jednotky jsou mm; výchozí linie zůstává 1,5 mm, dashed, hairline a radius 0. Cut line je výchozí vypnutá; zapnutá má radius 0 a lze jej nastavit na platnou hodnotu mm.
 - `--fake` explicitně používá falešný portový adaptér pro testy a ukázku. Bez něj se mimo Windows nesmí použít fake; výsledek je vysvětlené `not_created`.
 - Stdout obsahuje jeden JSON objekt se `state`, `message`, `document_id` a u fake režimu `adapter="fake"`; diagnostika jde na stderr.
 - Exit kódy jsou `0` pro success, `2` pro odmítnuté zadání/not_created a `3` pro partial/unknown.

@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from agent_coreltool.domain.page import (
+    CutLine,
     LineStyle,
     LineThickness,
     PageDimensions,
@@ -84,3 +85,13 @@ def test_large_decimal_is_not_silently_rounded():
     assert page.width_mm.as_tuple().digits == tuple(
         int(digit) for digit in "123456789012345678901234567890"
     )
+
+
+def test_cut_line_radius_defaults_to_zero_and_rejects_invalid_values():
+    page = PageDimensions("30", "40")
+    cut_line = CutLine(page)
+    assert cut_line.radius_mm == Decimal("0")
+    with pytest.raises(ValidationError):
+        CutLine(page, radius_mm="-1")
+    with pytest.raises(ValidationError):
+        CutLine(page, radius_mm="20")

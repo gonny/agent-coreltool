@@ -58,6 +58,30 @@ def test_explicit_override_reaches_port_without_replacing_defaults():
     assert line.radius_mm == Decimal("0")
 
 
+def test_cut_line_enabled_and_disabled_reach_request_only_when_valid():
+    fake = FakeDocumentCreation()
+    CreatePageUseCase(fake).execute(
+        CreatePageCommand(
+            "30", "40", cut_line=True, cut_line_radius=Decimal("2")
+        )
+    )
+    assert fake.calls[0].cut_line is not None
+    assert fake.calls[0].cut_line.radius_mm == Decimal("2")
+
+    fake = FakeDocumentCreation()
+    CreatePageUseCase(fake).execute(CreatePageCommand("30", "40"))
+    assert fake.calls[0].cut_line is None
+
+    fake = FakeDocumentCreation()
+    outcome = CreatePageUseCase(fake).execute(
+        CreatePageCommand(
+            "30", "40", cut_line=True, cut_line_radius=Decimal("-1")
+        )
+    )
+    assert outcome.state is CreationState.NOT_CREATED
+    assert fake.calls == []
+
+
 def test_fake_reports_not_created_partial_unknown_without_retry():
     for mode, expected in (
         ("not_created", CreationState.NOT_CREATED),

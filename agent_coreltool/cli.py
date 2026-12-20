@@ -57,6 +57,8 @@ def _build_parser():
     create_page.add_argument("--line-style", choices=("dashed", "solid"))
     create_page.add_argument("--line-thickness")
     create_page.add_argument("--line-radius")
+    create_page.add_argument("--cut-line", action="store_true")
+    create_page.add_argument("--cut-line-radius")
     create_page.add_argument("--json", nargs="?", const="-")
     create_page.add_argument("--fake", action="store_true")
     return parser
@@ -105,6 +107,16 @@ def _line_thickness(value):
 
 
 def _command_from_arguments(namespace):
+    cut_line_radius = _decimal_value(
+        namespace.cut_line_radius
+        if namespace.cut_line_radius is not None
+        else "0",
+        "cut_line_radius",
+    )
+    if cut_line_radius < 0:
+        raise CLIInputError(
+            "cut_line_radius must be greater than or equal to zero"
+        )
     return CreatePageCommand(
         namespace.width,
         namespace.height,
@@ -124,6 +136,8 @@ def _command_from_arguments(namespace):
             namespace.line_radius if namespace.line_radius is not None else "0",
             "line_radius",
         ),
+        cut_line=namespace.cut_line,
+        cut_line_radius=cut_line_radius,
     )
 
 
@@ -137,6 +151,10 @@ def _command_from_json(data):
         "line_style",
         "line_thickness",
         "line_radius",
+        "cut_line",
+        "cut_line_radius",
+        "cut_line",
+        "cut_line_radius",
     }
     unknown = sorted(set(data) - allowed_fields)
     if unknown:
@@ -164,6 +182,16 @@ def _command_from_json(data):
         )
     else:
         line_thickness = None
+    cut_line = data.get("cut_line", False)
+    if not isinstance(cut_line, bool):
+        raise CLIInputError("cut_line must be true or false")
+    cut_line_radius = _decimal_value(
+        data.get("cut_line_radius", "0"), "cut_line_radius"
+    )
+    if cut_line_radius < 0:
+        raise CLIInputError(
+            "cut_line_radius must be greater than or equal to zero"
+        )
 
     return CreatePageCommand(
         _decimal_value(data["width"], "width"),
@@ -178,6 +206,8 @@ def _command_from_json(data):
         line_radius=_decimal_value(
             data.get("line_radius", "0"), "line_radius"
         ),
+        cut_line=cut_line,
+        cut_line_radius=cut_line_radius,
     )
 
 

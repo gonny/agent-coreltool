@@ -138,7 +138,24 @@ class StitchLine:
         self.radius_mm = radius
 
 
+class CutLine:
+    def __init__(self, page: PageDimensions,
+                 radius_mm: Number = Decimal("0")):
+        radius = finite_decimal(radius_mm, "cut line radius")
+        if radius < 0:
+            raise ValidationError(
+                "cut line radius must be greater than or equal to zero")
+        if exact_fraction(radius) * 2 > min(
+                exact_fraction(page.width_mm),
+                exact_fraction(page.height_mm)):
+            raise ValidationError(
+                "cut line radius exceeds half of the shorter page side")
+        self.radius_mm = radius
+
+
 class CreatePageRequest:
-    def __init__(self, page: PageDimensions, stitch_line: StitchLine):
+    def __init__(self, page: PageDimensions, stitch_line: StitchLine,
+                 cut_line: CutLine = None):
         self.page = page
         self.stitch_line = stitch_line
+        self.cut_line = cut_line

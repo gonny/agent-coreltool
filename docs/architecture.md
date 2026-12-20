@@ -22,7 +22,7 @@ AI přirozenojazyčný nástroj / případně operátorský vstup
           CorelDRAW COM adaptér       jiné adaptéry dle potřeby
 ```
 
-Jde o logické hranice, nikoli závazek k počtu tříd nebo procesů. Konkrétní transport přirozenojazyčného nástroje (CLI, MCP nebo jiné rozhraní) není tímto dokumentem rozhodnut; musí být zvolen samostatně, pokud bude mít důsledky pro uživatele nebo architekturu.
+Jde o logické hranice, nikoli závazek k počtu tříd nebo procesů. První transport přirozenojazyčného nástroje je CLI s JSON výstupem podle [ADR-0015](adr/0015-cli-json-ai-transport.md). MCP může být později tenká vrstva nad stejným případem použití, nikoli nová doménová nebo COM implementace.
 
 ### Doména
 
@@ -93,7 +93,6 @@ tests/
 
 ## Otevřené otázky – bez tichého rozhodnutí
 
-- Přesná technologie/transport AI nástroje.
 - Případná budoucí tvorba a správa profilů z konverzace; první implementace výrobní profily nezavádí ani je nevyžaduje.
 - Konkrétní balíčkovací backend a přesná sada závislostí.
 

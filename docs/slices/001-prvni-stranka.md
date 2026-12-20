@@ -2,6 +2,7 @@
 
 - Stav: **schválený / rozpracovaný** — vlastník Jan Šnobl schválil celý slice a číselný kontrakt dne 2026-12-20. Implementační issue: gonny/agent-coreltool#2.
 - Stav části 2: **implementováno bez skutečného Windows/CorelDRAW běhu** — část 2 issue gonny/agent-coreltool#4 přidává COM adaptér a falešné COM testy; licencovaný integrační test není ve Linuxovém prostředí spouštěn.
+- Stav části 3: **implementováno CLI s JSON transportem bez skutečného Windows/CorelDRAW běhu** — část 3 issue gonny/agent-coreltool#6 přidává vstupní adaptér nad existujícím případem použití a falešný režim; licencovaný integrační test zůstává samostatnou cílovou bránou.
 - Číselný kontrakt: interní mm a `Decimal`, vstup mm/cm, kladné konečné rozměry bez tvrdého maxima, odstup `>= 0` a `2 × odstup < menší strana`, radius `>= 0` nejvýše polovina kratší strany linie, geometrická tolerance testů 0,01 mm a žádné tiché zaokrouhlování.
 - Základ: [intent](../intent.md), [architektura](../architecture.md), ADR-0004/0005/0007/[0009](../adr/0009-prvni-slice-linie-a-ukladani.md), [ADR-0010](../adr/0010-chybove-stavy-prvni-slice.md), [ADR-0014](../adr/0014-rozmery-z-konverzace.md) a [strategie testování](../testing.md). ADR-0014 částečně nahrazuje starší vazbu na profil v ADR-0006/0009.
 - Odpovědný vlastník produktu: Jan Šnobl. Operátor pro vizuální práci: Etiketou.
@@ -89,13 +90,23 @@ Oficiální zdroje CorelDRAW 2024-v25:
 
 Konkrétní COM rutina je technická implementační volba a ne nahrazuje lidské vizuální potvrzení grafiky.
 
+## Část 3: CLI s JSON
+
+- AI/operátor používá příkaz `python -m agent_coreltool create-page` nebo případný konzolový entry point stejného vstupního adaptéru.
+- Vstup lze zadat argumenty nebo jediným JSON objektem přes `--json` / stdin. Pole jsou `width`, `height`, `width_unit`, `height_unit`, `line_offset`, `line_style`, `line_thickness` a `line_radius`.
+- Výchozí jednotky jsou mm; výchozí linie zůstává 1,5 mm, dashed, hairline a radius 0.
+- `--fake` explicitně používá falešný portový adaptér pro testy a ukázku. Bez něj se mimo Windows nesmí použít fake; výsledek je vysvětlené `not_created`.
+- Stdout obsahuje jeden JSON objekt se `state`, `message`, `document_id` a u fake režimu `adapter="fake"`; diagnostika jde na stderr.
+- Exit kódy jsou `0` pro success, `2` pro odmítnuté zadání/not_created a `3` pro partial/unknown.
+- CLI neukládá, nevolí cestu a nemění cizí dokumenty. MCP je možné později přidat jako tenkou vrstvu nad stejným případem použití podle ADR-0015.
+
 ## Závislosti a otázky k potvrzení
 
 - Rozhodnuto vlastníkem v ADR-0014: operátor určuje rozměry v konverzaci; 30 × 40 mm je ověřovací příklad, nikoli povinný profil či pevný rozměr. Výchozí linie je 1,5 mm od okraje, přerušovaná hairline bez radiusu; operátor smí parametry změnit. Přípustné rozsahy, tolerance a číselný kontrakt vlastník schválil dne 2026-12-20. Přesné mapování stylu na CorelDRAW zůstává otevřené.
 - Rozhodnuto vlastníkem v ADR-0009: první slice neukládá; operátor ukládá sám. Cesta a kolize automatického ukládání patří až do samostatného pozdějšího slice.
 - Kontrakt chyb a ponechání částečného dokumentu vlastník schválil v ADR-0010 dne 2026-12-13. Celý slice 001 vlastník schválil dne 2026-12-20 a issue #2 je založené. Pokud se kontrakt ukáže jako neproveditelný nebo jej chce vlastník změnit, zastavit závislou práci a vyjasnit rozhodnutí.
 - Před implementací ověřit existující COM/API postupy proti oficiální dokumentaci CorelDRAW 2024-v25.
-- Konkrétní AI transport a obsluha více otevřených instancí CorelDRAW jsou otevřené; pokud ovlivní bezpečnost nebo chování, vyžadují rozhodnutí, ne odhad.
+- AI transport je rozhodnutý jako CLI s JSON podle [ADR-0015](../adr/0015-cli-json-ai-transport.md); MCP může být později tenká vrstva nad stejným případem použití. Obsluha více otevřených instancí CorelDRAW zůstává mimo první slice.
 
 ## Limit a hotovo
 

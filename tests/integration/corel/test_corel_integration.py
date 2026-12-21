@@ -219,6 +219,52 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     assert abs(left_sewing_y - (page_y + 1.5)) <= 0.01
 
 
+def test_real_slice_002_holes_landscape_orientation(corel_client):
+    from agent_coreltool.adapters.coreldraw_document_creation import (
+        CorelDrawDocumentCreation,
+    )
+    from agent_coreltool.application.create_page import (
+        CreatePageCommand,
+        CreatePageUseCase,
+    )
+    from agent_coreltool.ports.document_creation import CreationState
+
+    outcome = CreatePageUseCase(
+        CorelDrawDocumentCreation(com_client=corel_client)
+    ).execute(CreatePageCommand(
+        "50",
+        "20",
+        holes=True,
+    ))
+    assert outcome.state is CreationState.SUCCESS
+
+    application = corel_client.Dispatch("CorelDRAW.Application")
+    page = application.ActiveDocument.ActivePage
+    left_hole = find_shape_by_name(page, "HOLE_LEFT")
+    right_hole = find_shape_by_name(page, "HOLE_RIGHT")
+
+    assert left_hole is not None
+    assert right_hole is not None
+
+    page_x, page_y, page_width, page_height = page.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    left_x, left_y, left_width, left_height = left_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    right_x, right_y, right_width, right_height = right_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    assert abs(left_width - 2.5) <= 0.01
+    assert abs(left_height - 2.5) <= 0.01
+    assert abs(right_width - 2.5) <= 0.01
+    assert abs(right_height - 2.5) <= 0.01
+    assert abs((left_x + left_width / 2.0 - page_x) - 3.25) <= 0.01
+    assert abs((page_x + page_width - (right_x + right_width / 2.0)) - 3.25) <= 0.01
+    assert abs((left_y + left_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
+    assert abs((right_y + right_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
+
+
 def test_real_cut_line_enabled_and_disabled(corel_client):
     from agent_coreltool.adapters.coreldraw_document_creation import (
         CorelDrawDocumentCreation,

@@ -119,10 +119,10 @@ class Layer:
         ))
         return Shape(self.calls)
 
-    def CreateEllipse2(self, x, y, width, height):
+    def CreateEllipse2(self, center_x, center_y, radius_1, radius_2):
         self.calls.append((
             "CreateEllipse2",
-            (x, y, width, height),
+            (center_x, center_y, radius_1, radius_2),
             {},
         ))
         return Shape(self.calls)
@@ -542,8 +542,8 @@ def test_wider_page_hole_orientation_and_names():
         )
     )
     assert outcome.state is CreationState.SUCCESS
-    assert ("CreateEllipse2", (12.0, 28.75, 2.5, 2.5), {}) in calls
-    assert ("CreateEllipse2", (55.5, 28.75, 2.5, 2.5), {}) in calls
+    assert ("CreateEllipse2", (13.25, 30.0, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (56.75, 30.0, 1.25, 1.25), {}) in calls
     assert ("Name", "HOLE_LEFT") in calls
     assert ("Name", "HOLE_RIGHT") in calls
 
@@ -562,8 +562,8 @@ def test_taller_than_wide_holes_for_shorter_edges():
         )
     )
     assert outcome.state is CreationState.SUCCESS
-    assert ("CreateEllipse2", (12.0, 23.75, 2.5, 2.5), {}) in calls
-    assert ("CreateEllipse2", (35.5, 23.75, 2.5, 2.5), {}) in calls
+    assert ("CreateEllipse2", (13.25, 25.0, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (36.75, 25.0, 1.25, 1.25), {}) in calls
     assert ("Name", "HOLE_LEFT") in calls
     assert ("Name", "HOLE_RIGHT") in calls
 
@@ -593,8 +593,8 @@ def test_slice_002_sides_holes_and_center_line_mapping():
     assert ("CreateLineSegment",
             (28.0, 21.5, 28.0, 68.5),
             {}) in calls
-    assert ("CreateEllipse2", (18.75, 22.0, 2.5, 2.5), {}) in calls
-    assert ("CreateEllipse2", (18.75, 65.5, 2.5, 2.5), {}) in calls
+    assert ("CreateEllipse2", (20.0, 23.25, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (20.0, 66.75, 1.25, 1.25), {}) in calls
     assert ("Name", "HOLE_BOTTOM") in calls
     assert ("Name", "HOLE_TOP") in calls
     assert ("Name", "CENTER_LINE") in calls

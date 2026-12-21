@@ -17,10 +17,11 @@ class Outline:
         self.calls = calls
         self.Width = None
         self.Style = None
+        self.AdjustDashes = None
         self.Color = Color(calls)
 
     def __setattr__(self, name, value):
-        if name in ("Width", "Style"):
+        if name in ("Width", "Style", "AdjustDashes"):
             calls = getattr(self, "calls", None)
             if calls is not None and value is not None:
                 calls.append((name, value))
@@ -598,3 +599,39 @@ def test_slice_002_sides_holes_and_center_line_mapping():
     assert ("Name", "HOLE_BOTTOM") in calls
     assert ("Name", "HOLE_TOP") in calls
     assert ("Name", "CENTER_LINE") in calls
+
+
+def test_fixed_dashes_are_set_for_dashed_sewing_and_center_only():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for(
+            "20",
+            "50",
+            sewing_shape="sides",
+            holes=True,
+            center_line=True,
+            cut_line=True,
+        )
+    )
+
+    assert outcome.state is CreationState.SUCCESS
+    assert calls.count(("AdjustDashes", 2)) == 3
+    assert ("Name", "SEWING_LINE_LEFT") in calls
+    assert ("Name", "SEWING_LINE_RIGHT") in calls
+    assert ("Name", "CENTER_LINE") in calls
+    assert ("Name", "CUT_LINE") in calls
+    adjust_indexes = [
+        index for index, call in enumerate(calls)
+        if call == ("AdjustDashes", 2)
+    ]
+    assert len(adjust_indexes) == 3
+    left_name_index = calls.index(("Name", "SEWING_LINE_LEFT"))
+    right_name_index = calls.index(("Name", "SEWING_LINE_RIGHT"))
+    center_name_index = calls.index(("Name", "CENTER_LINE"))
+    assert adjust_indexes[0] < left_name_index < adjust_indexes[1]
+    assert adjust_indexes[1] < right_name_index < adjust_indexes[2]
+    assert adjust_indexes[2] < center_name_index

@@ -119,10 +119,10 @@ class Layer:
         ))
         return Shape(self.calls)
 
-    def CreateEllipse2(self, x, y, width, height):
+    def CreateEllipse2(self, center_x, center_y, radius_1, radius_2):
         self.calls.append((
             "CreateEllipse2",
-            (x, y, width, height),
+            (center_x, center_y, radius_1, radius_2),
             {},
         ))
         return Shape(self.calls)
@@ -312,7 +312,7 @@ def test_default_30_by_40_mapping_and_call_order():
     assert ("CreateRectangle2",
             (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
             {}) in calls
-    assert ("CreateOutlineStyle", (2, 11.0, 11.0), {}) in calls
+    assert ("CreateOutlineStyle", (1, 11.0, 11.0), {}) in calls
     assert ("Width", CDR_HAIRLINE) in calls
     assert ("ApplyNoFill", (), {}) in calls
     assert ("Name", "SEWING_LINE") in calls
@@ -324,6 +324,10 @@ def test_default_30_by_40_mapping_and_call_order():
     assert len(linear_calls) == 2
     assert linear_calls[0][1][0] == 0
     assert linear_calls[1][1][0] == 1
+    assert linear_calls[0][1][19] == "Arial"
+    assert linear_calls[0][1][20] == 6
+    assert linear_calls[1][1][19] == "Arial"
+    assert linear_calls[1][1][20] == 6
 
 
 def test_wider_than_tall_mapping():
@@ -349,7 +353,7 @@ def test_wider_than_tall_mapping():
             {"line_offset": Decimal("2")},
             (12.0, 22.0, 26.0, 36.0, 0.0, 0.0, 0.0, 0.0),
             CDR_HAIRLINE,
-            ("outline-style", 2, (11.0, 11.0)),
+            ("outline-style", 1, (11.0, 11.0)),
         ),
         (
             {"line_style": LineStyle.SOLID},
@@ -361,13 +365,13 @@ def test_wider_than_tall_mapping():
             {"line_thickness": Decimal("0.25")},
             (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
             0.25,
-            ("outline-style", 2, (11.0, 11.0)),
+            ("outline-style", 1, (11.0, 11.0)),
         ),
         (
             {"line_radius": Decimal("1")},
             (11.5, 21.5, 27.0, 37.0, 1.0, 1.0, 1.0, 1.0),
             CDR_HAIRLINE,
-            ("outline-style", 2, (11.0, 11.0)),
+            ("outline-style", 1, (11.0, 11.0)),
         ),
     ],
 )
@@ -519,8 +523,8 @@ def test_slice_002_elements_preserve_cut_line():
             {}) in calls
     assert ("RGBAssign", (255, 0, 0), {}) in calls
     assert ("Name", "CUT_LINE") in calls
-    assert ("Name", "HOLE_LEFT") in calls
-    assert ("Name", "HOLE_RIGHT") in calls
+    assert ("Name", "HOLE_BOTTOM") in calls
+    assert ("Name", "HOLE_TOP") in calls
     assert ("Name", "CENTER_LINE") in calls
 
 
@@ -538,8 +542,30 @@ def test_wider_page_hole_orientation_and_names():
         )
     )
     assert outcome.state is CreationState.SUCCESS
-    assert ("Name", "HOLE_BOTTOM") in calls
-    assert ("Name", "HOLE_TOP") in calls
+    assert ("CreateEllipse2", (13.25, 30.0, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (56.75, 30.0, 1.25, 1.25), {}) in calls
+    assert ("Name", "HOLE_LEFT") in calls
+    assert ("Name", "HOLE_RIGHT") in calls
+
+
+def test_taller_than_wide_holes_for_shorter_edges():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for(
+            "30",
+            "10",
+            holes=True,
+        )
+    )
+    assert outcome.state is CreationState.SUCCESS
+    assert ("CreateEllipse2", (13.25, 25.0, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (36.75, 25.0, 1.25, 1.25), {}) in calls
+    assert ("Name", "HOLE_LEFT") in calls
+    assert ("Name", "HOLE_RIGHT") in calls
 
 
 def test_slice_002_sides_holes_and_center_line_mapping():
@@ -567,8 +593,8 @@ def test_slice_002_sides_holes_and_center_line_mapping():
     assert ("CreateLineSegment",
             (28.0, 21.5, 28.0, 68.5),
             {}) in calls
-    assert ("CreateEllipse2", (12.0, 43.75, 2.5, 2.5), {}) in calls
-    assert ("CreateEllipse2", (25.5, 43.75, 2.5, 2.5), {}) in calls
-    assert ("Name", "HOLE_LEFT") in calls
-    assert ("Name", "HOLE_RIGHT") in calls
+    assert ("CreateEllipse2", (20.0, 23.25, 1.25, 1.25), {}) in calls
+    assert ("CreateEllipse2", (20.0, 66.75, 1.25, 1.25), {}) in calls
+    assert ("Name", "HOLE_BOTTOM") in calls
+    assert ("Name", "HOLE_TOP") in calls
     assert ("Name", "CENTER_LINE") in calls

@@ -128,30 +128,31 @@ class CorelDrawDocumentCreation:
             if request.holes is not None:
                 diameter_mm = float(request.holes.diameter_mm)
                 hole_offset_mm = float(request.holes.offset_mm)
-                if width_mm < height_mm:
+                hole_radius_mm = diameter_mm / 2.0
+                if width_mm > height_mm:
                     hole_positions = (
-                        (page_x + hole_offset_mm - diameter_mm / 2.0,
-                         page_y + height_mm / 2.0 - diameter_mm / 2.0,
+                        (page_x + hole_offset_mm,
+                         page_y + height_mm / 2.0,
                          "HOLE_LEFT"),
-                        (page_x + width_mm - hole_offset_mm - diameter_mm / 2.0,
-                         page_y + height_mm / 2.0 - diameter_mm / 2.0,
+                        (page_x + width_mm - hole_offset_mm,
+                         page_y + height_mm / 2.0,
                          "HOLE_RIGHT"),
                     )
                 else:
                     hole_positions = (
-                        (page_x + width_mm / 2.0 - diameter_mm / 2.0,
-                         page_y + hole_offset_mm - diameter_mm / 2.0,
+                        (page_x + width_mm / 2.0,
+                         page_y + hole_offset_mm,
                          "HOLE_BOTTOM"),
-                        (page_x + width_mm / 2.0 - diameter_mm / 2.0,
-                         page_y + height_mm - hole_offset_mm - diameter_mm / 2.0,
+                        (page_x + width_mm / 2.0,
+                         page_y + height_mm - hole_offset_mm,
                          "HOLE_TOP"),
                     )
                 for hole_x, hole_y, hole_name in hole_positions:
                     hole_shape = layer.CreateEllipse2(
                         hole_x,
                         hole_y,
-                        diameter_mm,
-                        diameter_mm,
+                        hole_radius_mm,
+                        hole_radius_mm,
                     )
                     self._configure_black_hairline(
                         application,
@@ -237,7 +238,7 @@ class CorelDrawDocumentCreation:
     def _configure_sewing_outline(self, application, shape, line):
         outline = shape.Outline
         if line.style is LineStyle.DASHED:
-            outline.Style = application.CreateOutlineStyle(2, 11.0, 11.0)
+            outline.Style = application.CreateOutlineStyle(1, 11.0, 11.0)
         else:
             outline.Style = application.CreateOutlineStyle(1, 1.0)
         if line.thickness.is_hairline:
@@ -263,7 +264,7 @@ class CorelDrawDocumentCreation:
     ):
         outline = shape.Outline
         if dashed:
-            outline.Style = application.CreateOutlineStyle(2, 11.0, 11.0)
+            outline.Style = application.CreateOutlineStyle(1, 11.0, 11.0)
         else:
             outline.Style = application.CreateOutlineStyle(1, 1.0)
         outline.Width = CDR_HAIRLINE

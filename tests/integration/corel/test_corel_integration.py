@@ -159,41 +159,45 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     page = application.ActiveDocument.ActivePage
     width_dimension = find_shape_by_name(page, "DIMENSION_WIDTH")
     height_dimension = find_shape_by_name(page, "DIMENSION_HEIGHT")
-    left_hole = find_shape_by_name(page, "HOLE_LEFT")
-    right_hole = find_shape_by_name(page, "HOLE_RIGHT")
+    bottom_hole = find_shape_by_name(page, "HOLE_BOTTOM")
+    top_hole = find_shape_by_name(page, "HOLE_TOP")
     center_line = find_shape_by_name(page, "CENTER_LINE")
     left_sewing = find_shape_by_name(page, "SEWING_LINE_LEFT")
     right_sewing = find_shape_by_name(page, "SEWING_LINE_RIGHT")
 
     assert width_dimension is not None
     assert height_dimension is not None
-    assert left_hole is not None
-    assert right_hole is not None
+    assert bottom_hole is not None
+    assert top_hole is not None
     assert center_line is not None
     assert left_sewing is not None
     assert right_sewing is not None
     assert width_dimension.Dimension.Linear.Units == 15
     assert height_dimension.Dimension.Linear.Units == 15
-    assert width_dimension.Text.FontProperties.Size == 6
-    assert height_dimension.Text.FontProperties.Size == 6
+    width_text_shape = width_dimension.Dimension.TextShape
+    height_text_shape = height_dimension.Dimension.TextShape
+    assert width_text_shape is not None
+    assert height_text_shape is not None
+    assert abs(width_text_shape.Text.Story.Size - 6.0) <= 0.01
+    assert abs(height_text_shape.Text.Story.Size - 6.0) <= 0.01
 
     page_x, page_y, page_width, page_height = page.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
     )
-    left_x, left_y, left_width, left_height = left_hole.GetBoundingBox(
+    bottom_x, bottom_y, bottom_width, bottom_height = bottom_hole.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
     )
-    right_x, right_y, right_width, right_height = right_hole.GetBoundingBox(
+    top_x, top_y, top_width, top_height = top_hole.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
     )
-    assert abs(left_width - 2.5) <= 0.01
-    assert abs(left_height - 2.5) <= 0.01
-    assert abs(right_width - 2.5) <= 0.01
-    assert abs(right_height - 2.5) <= 0.01
-    assert abs((left_x + left_width / 2.0 - page_x) - 3.25) <= 0.01
-    assert abs((page_x + page_width - right_x - right_width / 2.0) - 3.25) <= 0.01
-    assert abs(left_y - (page_y + page_height / 2.0 - 1.25)) <= 0.01
-    assert abs(right_y - (page_y + page_height / 2.0 - 1.25)) <= 0.01
+    assert abs(bottom_width - 2.5) <= 0.01
+    assert abs(bottom_height - 2.5) <= 0.01
+    assert abs(top_width - 2.5) <= 0.01
+    assert abs(top_height - 2.5) <= 0.01
+    assert abs((bottom_x + bottom_width / 2.0 - (page_x + page_width / 2.0))) <= 0.01
+    assert abs((top_x + top_width / 2.0 - (page_x + page_width / 2.0))) <= 0.01
+    assert abs((bottom_y + bottom_height / 2.0 - page_y) - 3.25) <= 0.01
+    assert abs((page_y + page_height - (top_y + top_height / 2.0)) - 3.25) <= 0.01
 
     center_x, center_y, center_width, center_height = (
         center_line.GetBoundingBox(0.0, 0.0, 0.0, 0.0)
@@ -213,6 +217,52 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     assert abs(right_sewing_x - (page_x + page_width - 2.0)) <= 0.01
     assert abs(left_sewing_height - 47.0) <= 0.01
     assert abs(left_sewing_y - (page_y + 1.5)) <= 0.01
+
+
+def test_real_slice_002_holes_landscape_orientation(corel_client):
+    from agent_coreltool.adapters.coreldraw_document_creation import (
+        CorelDrawDocumentCreation,
+    )
+    from agent_coreltool.application.create_page import (
+        CreatePageCommand,
+        CreatePageUseCase,
+    )
+    from agent_coreltool.ports.document_creation import CreationState
+
+    outcome = CreatePageUseCase(
+        CorelDrawDocumentCreation(com_client=corel_client)
+    ).execute(CreatePageCommand(
+        "50",
+        "20",
+        holes=True,
+    ))
+    assert outcome.state is CreationState.SUCCESS
+
+    application = corel_client.Dispatch("CorelDRAW.Application")
+    page = application.ActiveDocument.ActivePage
+    left_hole = find_shape_by_name(page, "HOLE_LEFT")
+    right_hole = find_shape_by_name(page, "HOLE_RIGHT")
+
+    assert left_hole is not None
+    assert right_hole is not None
+
+    page_x, page_y, page_width, page_height = page.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    left_x, left_y, left_width, left_height = left_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    right_x, right_y, right_width, right_height = right_hole.GetBoundingBox(
+        0.0, 0.0, 0.0, 0.0
+    )
+    assert abs(left_width - 2.5) <= 0.01
+    assert abs(left_height - 2.5) <= 0.01
+    assert abs(right_width - 2.5) <= 0.01
+    assert abs(right_height - 2.5) <= 0.01
+    assert abs((left_x + left_width / 2.0 - page_x) - 3.25) <= 0.01
+    assert abs((page_x + page_width - (right_x + right_width / 2.0)) - 3.25) <= 0.01
+    assert abs((left_y + left_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
+    assert abs((right_y + right_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
 
 
 def test_real_cut_line_enabled_and_disabled(corel_client):

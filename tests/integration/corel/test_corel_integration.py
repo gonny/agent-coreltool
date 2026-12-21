@@ -266,6 +266,8 @@ def test_real_slice_002_holes_landscape_orientation(corel_client):
     assert abs((page_x + page_width - (right_x + right_width / 2.0)) - 3.25) <= 0.01
     assert abs((left_y + left_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
     assert abs((right_y + right_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
+    assert_not_fixed_dashes(left_hole)
+    assert_not_fixed_dashes(right_hole)
 
 
 def test_real_cut_line_enabled_and_disabled(corel_client):
@@ -291,6 +293,7 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     assert cut_shape.Name == "CUT_LINE"
     assert sewing_shape.Name == "SEWING_LINE"
     assert_hairline(cut_shape)
+    assert_not_fixed_dashes(cut_shape)
     assert cut_shape.Outline.Color.RGBRed == 255
     assert cut_shape.Outline.Color.RGBGreen == 0
     assert cut_shape.Outline.Color.RGBBlue == 0
@@ -329,6 +332,10 @@ def assert_hairline(shape):
 
 def assert_fixed_dashes(shape):
     assert shape.Outline.AdjustDashes == 2
+
+
+def assert_not_fixed_dashes(shape):
+    assert shape.Outline.AdjustDashes != 2
 
 
 def assert_stitch_line_offset(shape, page, offset):

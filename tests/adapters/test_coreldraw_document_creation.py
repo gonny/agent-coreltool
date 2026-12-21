@@ -624,3 +624,14 @@ def test_fixed_dashes_are_set_for_dashed_sewing_and_center_only():
     assert ("Name", "SEWING_LINE_RIGHT") in calls
     assert ("Name", "CENTER_LINE") in calls
     assert ("Name", "CUT_LINE") in calls
+    adjust_indexes = [
+        index for index, call in enumerate(calls)
+        if call == ("AdjustDashes", 2)
+    ]
+    assert len(adjust_indexes) == 3
+    left_name_index = calls.index(("Name", "SEWING_LINE_LEFT"))
+    right_name_index = calls.index(("Name", "SEWING_LINE_RIGHT"))
+    center_name_index = calls.index(("Name", "CENTER_LINE"))
+    assert adjust_indexes[0] < left_name_index < adjust_indexes[1]
+    assert adjust_indexes[1] < right_name_index < adjust_indexes[2]
+    assert adjust_indexes[2] < center_name_index

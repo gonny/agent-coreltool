@@ -10,6 +10,7 @@ from agent_coreltool.ports.document_creation import (
 DEFAULT_CORELDRAW_PROGID = "CorelDRAW.Application"
 CDR_MILLIMETER = 3
 CDR_HAIRLINE = 0.0762
+CDR_OUTLINE_DASH_ADJUST_EVEN_CORNER = 2
 
 
 class CorelDrawDocumentCreation:
@@ -239,6 +240,7 @@ class CorelDrawDocumentCreation:
         outline = shape.Outline
         if line.style is LineStyle.DASHED:
             outline.Style = application.CreateOutlineStyle(1, 11.0, 11.0)
+            outline.AdjustDashes = CDR_OUTLINE_DASH_ADJUST_EVEN_CORNER
         else:
             outline.Style = application.CreateOutlineStyle(1, 1.0)
         if line.thickness.is_hairline:
@@ -265,6 +267,7 @@ class CorelDrawDocumentCreation:
         outline = shape.Outline
         if dashed:
             outline.Style = application.CreateOutlineStyle(1, 11.0, 11.0)
+            outline.AdjustDashes = CDR_OUTLINE_DASH_ADJUST_EVEN_CORNER
         else:
             outline.Style = application.CreateOutlineStyle(1, 1.0)
         outline.Width = CDR_HAIRLINE

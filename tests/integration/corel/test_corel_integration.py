@@ -217,6 +217,9 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     assert abs(right_sewing_x - (page_x + page_width - 2.0)) <= 0.01
     assert abs(left_sewing_height - 47.0) <= 0.01
     assert abs(left_sewing_y - (page_y + 1.5)) <= 0.01
+    assert_fixed_dashes(left_sewing)
+    assert_fixed_dashes(right_sewing)
+    assert_fixed_dashes(center_line)
 
 
 def test_real_slice_002_holes_landscape_orientation(corel_client):
@@ -322,6 +325,10 @@ def find_shape_by_name(page, name):
 
 def assert_hairline(shape):
     assert abs(float(shape.Outline.Width) - 0.0762) <= 0.01
+
+
+def assert_fixed_dashes(shape):
+    assert shape.Outline.AdjustDashes == 2
 
 
 def assert_stitch_line_offset(shape, page, offset):

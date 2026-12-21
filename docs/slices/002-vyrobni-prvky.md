@@ -48,6 +48,8 @@ Ověřené COM hodnoty:
 
 Tyto hodnoty jsou ověřeny oficiálními stránkami `Outline.SetPropertiesEx`, `cdrOutlineLineCaps`, `cdrOutlineLineJoin`, `Outline.MiterLimit` a `cdrOutlineJustification` [4][5][6][7][8]. Výrobní přesnost custom dashes i vizuální vzhled se ověřuje licencovaným CorelDRAW vlastníkem.
 
+Přesné zakončení čárkovaných linií se nastavuje vlastností `Outline.AdjustDashes` [12]. Oficiální enum `cdrOutlineDashAdjust` má hodnoty `Undefined = -1`, `None = 0`, `FullLineScale = 1` a `EvenCorner = 2` [13]. UI odpovídá `None` režimu Default dashes, `FullLineScale` režimu Align dashes a `EvenCorner` režimu Fixed dashes. Pro všechny nástrojem vytvořené dashed linie — obdélníkovou sewing linii, boční sewing linie i center line — implementace proto nastavuje `Outline.AdjustDashes = 2` (`cdrOutlineDashAdjustEvenCorner`). Solid linie (cut line a dírky) se nemění. Integrační test čte tuto vlastnost na tvaru a ověřuje hodnotu 2, pokud ji CorelDRAW 2024 API na Windows vrací.
+
 ## Testy a hranice
 
 Unit, contract, CLI a fake-COM testy běží bez CorelDRAW. Integrační testy jsou pouze zapsané a při Linux běhu označené skip. Vzorce geometrie mají toleranci `0,01 mm`.
@@ -67,3 +69,5 @@ Slice neukládá, neexportuje PDF, nemění cizí dokumenty, neuzavírá a nema�
 9. https://community.coreldraw.com/sdk/api/draw/25/p/outlinestyle.dashcount
 10. https://community.coreldraw.com/sdk/api/draw/22/m/application.createoutlinestyle
 11. https://community.coreldraw.com/sdk/api/draw/25/p/dimension.textshape
+12. https://community.coreldraw.com/sdk/api/draw/25/p/outline.adjustdashes
+13. https://community.coreldraw.com/sdk/api/draw/25/e/cdroutlinedashadjust

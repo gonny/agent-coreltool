@@ -10,7 +10,7 @@
 
 Kóty jsou povinné a viditelné. Šířka a výška se kreslí mimo stránku; velikost stránky se o kóty nezvětšuje. Číselné texty mají formát `30,00 mm` a velikost písma `6 pt`.
 
-Dírky a center line jsou volitelné a výchozí vypnuté. Dírky mají průměr `2,5 mm` a střed `3,25 mm od okraje` kratší strany. Když je kratší šířka, vytvoří se levou a pravou dírku; při kratší výšce horní a dolní. Dírky jsou černé, hairline, bez výplně a pojmenované `HOLE_LEFT`/`HOLE_RIGHT` nebo `HOLE_BOTTOM`/`HOLE_TOP`.
+Dírky a center line jsou volitelné a výchozí vypnuté. Dírky mají průměr `2,5 mm` a střed `3,25 mm od okraje` kratší strany. Když je kratší výška, vytvoří se levá a pravá dírka; při kratší šířce horní a dolní. Dírky jsou černé, hairline, bez výplně a pojmenované `HOLE_LEFT`/`HOLE_RIGHT` nebo `HOLE_BOTTOM`/`HOLE_TOP`.
 
 Center line je černá dashed hairline přes celou šířku stránky v polovině výšky. Vzor je přibližně `11 : 11`.
 
@@ -44,7 +44,7 @@ Ověřené COM hodnoty:
 - `cdrOutlineMiterLineJoin = 0`
 - `cdrOutlineJustificationUndefined = -1` znamená centrování podél hrany objektu
 - `Outline.MiterLimit = 5.0`
-- `CreateOutlineStyle(2, 11.0, 11.0)` je aproximace vzoru 11:11
+- `CreateOutlineStyle(1, 11.0, 11.0)` je aproximace vzoru 11:11: jeden pár čárka+mezera
 
 Tyto hodnoty jsou ověřeny oficiálními stránkami `Outline.SetPropertiesEx`, `cdrOutlineLineCaps`, `cdrOutlineLineJoin`, `Outline.MiterLimit` a `cdrOutlineJustification` [4][5][6][7][8]. Výrobní přesnost custom dashes i vizuální vzhled se ověřuje licencovaným CorelDRAW vlastníkem.
 
@@ -64,3 +64,6 @@ Slice neukládá, neexportuje PDF, nemění cizí dokumenty, neuzavírá a nema�
 6. https://community.coreldraw.com/sdk/api/draw/25/p/outline.miterlimit
 7. https://community.coreldraw.com/sdk/api/draw/25/p/outline.linejoin
 8. https://community.coreldraw.com/sdk/api/draw/25/e/cdroutlinejustification
+9. https://community.coreldraw.com/sdk/api/draw/25/p/outlinestyle.dashcount
+10. https://community.coreldraw.com/sdk/api/draw/22/m/application.createoutlinestyle
+11. https://community.coreldraw.com/sdk/api/draw/25/p/dimension.textshape

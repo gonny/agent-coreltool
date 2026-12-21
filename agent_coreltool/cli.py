@@ -7,7 +7,7 @@ from agent_coreltool.application.create_page import (
     CreatePageCommand,
     CreatePageUseCase,
 )
-from agent_coreltool.domain.page import LineStyle
+from agent_coreltool.domain.page import LineStyle, SewingShape
 from agent_coreltool.ports.document_creation import CreationState
 
 
@@ -59,6 +59,15 @@ def _build_parser():
     create_page.add_argument("--line-radius")
     create_page.add_argument("--cut-line", action="store_true")
     create_page.add_argument("--cut-line-radius")
+    create_page.add_argument(
+        "--sewing-shape",
+        choices=("rectangle", "sides"),
+        default=None,
+    )
+    create_page.add_argument("--holes", action="store_true")
+    create_page.add_argument("--hole-diameter")
+    create_page.add_argument("--hole-offset")
+    create_page.add_argument("--center-line", action="store_true")
     create_page.add_argument("--json", nargs="?", const="-")
     create_page.add_argument("--fake", action="store_true")
     return parser
@@ -117,13 +126,23 @@ def _command_from_arguments(namespace):
         raise CLIInputError(
             "cut_line_radius must be greater than or equal to zero"
         )
+    sewing_shape = (
+        SewingShape(namespace.sewing_shape)
+        if namespace.sewing_shape is not None
+        else SewingShape.RECTANGLE
+    )
+    default_line_offset = (
+        "2" if sewing_shape is SewingShape.SIDES else "1.5"
+    )
     return CreatePageCommand(
         namespace.width,
         namespace.height,
         width_unit=namespace.width_unit or "mm",
         height_unit=namespace.height_unit or "mm",
         line_offset=_decimal_value(
-            namespace.line_offset if namespace.line_offset is not None else "1.5",
+            namespace.line_offset
+            if namespace.line_offset is not None
+            else default_line_offset,
             "line_offset",
         ),
         line_style=(
@@ -138,6 +157,21 @@ def _command_from_arguments(namespace):
         ),
         cut_line=namespace.cut_line,
         cut_line_radius=cut_line_radius,
+        holes=namespace.holes,
+        hole_diameter=_decimal_value(
+            namespace.hole_diameter
+            if namespace.hole_diameter is not None
+            else "2.5",
+            "hole_diameter",
+        ),
+        hole_offset=_decimal_value(
+            namespace.hole_offset
+            if namespace.hole_offset is not None
+            else "3.25",
+            "hole_offset",
+        ),
+        center_line=namespace.center_line,
+        sewing_shape=sewing_shape,
     )
 
 
@@ -153,8 +187,11 @@ def _command_from_json(data):
         "line_radius",
         "cut_line",
         "cut_line_radius",
-        "cut_line",
-        "cut_line_radius",
+        "sewing_shape",
+        "holes",
+        "hole_diameter",
+        "hole_offset",
+        "center_line",
     }
     unknown = sorted(set(data) - allowed_fields)
     if unknown:
@@ -192,6 +229,23 @@ def _command_from_json(data):
         raise CLIInputError(
             "cut_line_radius must be greater than or equal to zero"
         )
+    sewing_shape = _json_field(
+        data, "sewing_shape", "rectangle",
+        allowed=("rectangle", "sides"),
+    )
+    holes = data.get("holes", False)
+    if not isinstance(holes, bool):
+        raise CLIInputError("holes must be true or false")
+    center_line = data.get("center_line", False)
+    if not isinstance(center_line, bool):
+        raise CLIInputError("center_line must be true or false")
+    hole_diameter = _decimal_value(
+        data.get("hole_diameter", "2.5"), "hole_diameter"
+    )
+    hole_offset = _decimal_value(
+        data.get("hole_offset", "3.25"), "hole_offset"
+    )
+    default_line_offset = "2" if sewing_shape == "sides" else "1.5"
 
     return CreatePageCommand(
         _decimal_value(data["width"], "width"),
@@ -199,7 +253,7 @@ def _command_from_json(data):
         width_unit=width_unit,
         height_unit=height_unit,
         line_offset=_decimal_value(
-            data.get("line_offset", "1.5"), "line_offset"
+            data.get("line_offset", default_line_offset), "line_offset"
         ),
         line_style=LineStyle(line_style),
         line_thickness=line_thickness,
@@ -208,6 +262,11 @@ def _command_from_json(data):
         ),
         cut_line=cut_line,
         cut_line_radius=cut_line_radius,
+        holes=holes,
+        hole_diameter=hole_diameter,
+        hole_offset=hole_offset,
+        center_line=center_line,
+        sewing_shape=SewingShape(sewing_shape),
     )
 
 
@@ -255,19 +314,39 @@ def main(argv=None, *, stdin=None, stdout=None, stderr=None,
         if namespace.subcommand != "create-page":
             raise CLIInputError("a supported subcommand is required")
 
-        argument_mode = any(
-            getattr(namespace, name) is not None
-            for name in (
-                "width",
-                "height",
-                "width_unit",
-                "height_unit",
-                "line_offset",
-                "line_style",
-                "line_thickness",
-                "line_radius",
+        argument_mode = (
+            any(
+                getattr(namespace, name) is not None
+                for name in (
+                    "width",
+                    "height",
+                    "width_unit",
+                    "height_unit",
+                    "line_offset",
+                    "line_style",
+                    "line_thickness",
+                    "line_radius",
+                    "cut_line_radius",
+                    "hole_diameter",
+                    "hole_offset",
+                )
             )
+            or bool(namespace.cut_line)
+            or bool(namespace.holes)
+            or bool(namespace.center_line)
+            or namespace.sewing_shape is not None
         )
+        if (
+            namespace.json is None
+            and argument_mode
+            and namespace.width is None
+            and namespace.height is None
+        ):
+            stdin_text = stdin.read()
+            if stdin_text.strip():
+                raise CLIInputError(
+                    "JSON input cannot be combined with create-page arguments"
+                )
 
         if namespace.json is not None:
             if argument_mode:

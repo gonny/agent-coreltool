@@ -12,6 +12,8 @@ Lokální asistovaný workflow pro přípravu výrobních podkladů štítků v 
 
 Slice 001 schválil vlastník Jan Šnobl dne 2026-12-20. Historické kontroly a srovnání v `docs/` zůstávají záznamy, nikoli náhradou aktuálních ADR.
 
+Slice 002 přidává povinné kóty mimo stránku, volitelné dírky a center line a volbu bočních sewing linií. Rozhodnutí a COM omezení jsou v [slice 002](docs/slices/002-vyrobni-prvky.md).
+
 ## CLI s JSON
 
 První AI transport je příkazový řádek; AI negeneruje COM skript a volá tento nástroj. Příklady:
@@ -31,7 +33,14 @@ Přidejte volitelnou červenou cut line na okraji stránky:
 ```text
 python -m agent_coreltool create-page --width 30 --height 40 --cut-line --cut-line-radius 2 --fake
 ```
+
+Přidejte volitelné výrobní prvky slice 002:
+
+```text
+python -m agent_coreltool create-page --width 20 --height 50 --sewing-shape sides --holes --center-line --fake
 ```
+
+JSON ekvivalenty jsou `sewing_shape`, `holes`, `hole_diameter`, `hole_offset` a `center_line`.
 
 Stejné zadání lze předat jako JSON objekt pomocí `--json` nebo stdin:
 
@@ -40,7 +49,7 @@ python -m agent_coreltool create-page --fake --json '{"width":30,"height":40,"wi
 echo '{"width":30,"height":40,"line_offset":2,"line_style":"solid","cut_line":true,"cut_line_radius":2}' | python -m agent_coreltool create-page --fake
 ```
 
-Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, `line-offset=1.5 mm`, `line-style=dashed`, `line-thickness=hairline`, `line-radius=0` a cut line vypnutá. Cut line zapne `--cut-line`; její radius nastavuje `--cut-line-radius` (výchozí `0` mm). JSON ekvivalenty jsou `cut_line` a `cut_line_radius`.
+Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, obdélníková linie s `line-offset=1.5 mm`, boční linie s `line-offset=2 mm`, `line-style=dashed`, `line-thickness=hairline`, `line-radius=0` a cut line vypnutá. Cut line zapne `--cut-line`; její radius nastavuje `--cut-line-radius` (výchozí `0` mm). JSON ekvivalenty jsou `cut_line` a `cut_line_radius`.
 
 Hairline se nastavení pomocí speciální konstanty CorelDRAW `cdrHairline`; číselná hodnota CorelDRAW 2024 je `0.0762` mm (762 desetin mikrometru). Zdrojem je oficiální API vlastnost [Outline.Width](https://community.coreldraw.com/sdk/api/draw/25/p/outline.width) a člen objektového modelu [Outline.SetPropertiesEx](https://community.coreldraw.com/sdk/api/draw/25/m/outline.setpropertiesex).
 

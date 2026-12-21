@@ -50,6 +50,12 @@ Jde o logické hranice, nikoli závazek k počtu tříd nebo procesů. První tr
 
 První slice vytvoří nový otevřený dokument s jedinou stránkou podle rozměrů zadaných operátorem v konverzaci a linií našití. Výchozí linie je vnitřní obdélník 1,5 mm od každého okraje, přerušovaná hairline bez radiusu; operátor může parametry výslovně změnit. Rozměr 30 × 40 mm je první ověřovací příklad, nikoli pevně daný rozměr či povinný profil ([ADR-0014](adr/0014-rozmery-z-konverzace.md)). Před voláním výstupního portu se ověří úplnost a platnost rozměrů i výsledných parametrů; chybějící profil není chyba. Slice dokument neukládá, operátor si jej případně uloží sám; volba cesty a kolize automatického ukládání jsou samostatná pozdější slice ([ADR-0009](adr/0009-prvni-slice-linie-a-ukladani.md)). Port a výstup musí dát AI čitelný stav úspěchu nebo bezpečné selhání. Nesmí přidat safe area, spadávku, grafiku, preflight, další výrobní prvky ani export.
 
+## Druhý slice
+
+Slice 002 rozšiřuje validovaný požadavek o povinné rozměrové kóty a volitelné dírky, center line a boční sewing tvar. Doména drží výchozí 2,5 mm dírku, 3,25 mm odsazení, custom dash 11:11 a geometrickou validaci bočních linií. COM adaptér zůstává za výstupním portem a nesmí změnit invarianty neukládání, ochrany cizích dokumentů a chybových stavů.
+
+Kóty mimo stránku se vytvářejí skutečnými Corel linear dimension objekty přes `Layer.CreateLinearDimension`. Pomocný bezobrysý anchor vytváří snap pointy mimo měnící stránku; kótové objekty se pojmenují a text/units se nastaví přes oficiální API. Document size se o ně nezvětšuje. Podrobnosti, názvy objektů a ověřené COM enumy jsou v [slice 002](slices/002-vyrobni-prvky.md).
+
 ## Navržené Python rozložení
 
 Následující strom je návrh při zahájení implementace, nikoli tvrzení, že soubory v repozitáři již existují. Je zvolen historický přímočarý kořenový balíček, `docs/` a kořenové `tests/` podle původního příkladu kapitoly 4 Hitchhiker’s Guide; současná verze průvodce dnes upřednostňuje `src/` pro instalovatelné balíčky, ale flat layout připouští. Zde jde o výslovně převzaté projektové rozhodnutí, ne o obecné aktuální doporučení; změna vyžaduje nové ADR.

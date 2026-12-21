@@ -76,6 +76,11 @@ class LineStyle(str, Enum):
     SOLID = "solid"
 
 
+class SewingShape(str, Enum):
+    RECTANGLE = "rectangle"
+    SIDES = "sides"
+
+
 class LineThickness:
     def __init__(self, millimetres: Number = None):
         if millimetres is None:
@@ -101,11 +106,31 @@ class StitchLine:
     def __init__(self, page: PageDimensions, offset_mm: Number = Decimal("1.5"),
                  style: Union[LineStyle, str] = LineStyle.DASHED,
                  thickness: LineThickness = None,
-                 radius_mm: Number = Decimal("0")):
+                 radius_mm: Number = Decimal("0"),
+                 shape: Union[SewingShape, str] = SewingShape.RECTANGLE):
+        if isinstance(shape, SewingShape):
+            parsed_shape = shape
+        else:
+            try:
+                parsed_shape = SewingShape(str(shape).strip().lower())
+            except (TypeError, ValueError):
+                raise ValidationError("unsupported sewing shape")
+
+        if offset_mm is None:
+            offset_mm = Decimal("2") if parsed_shape is SewingShape.SIDES else Decimal("1.5")
         offset = finite_decimal(offset_mm, "line offset")
         if offset < 0:
             raise ValidationError("line offset must be greater than or equal to zero")
-        if twice(offset) >= min(exact_fraction(page.width_mm), exact_fraction(page.height_mm)):
+        if parsed_shape is SewingShape.SIDES:
+            if twice(offset) >= exact_fraction(page.width_mm):
+                raise ValidationError(
+                    "line offset makes the side sewing lines geometrically inoperable")
+            if exact_fraction(page.height_mm) <= 3:
+                raise ValidationError(
+                    "side sewing lines require page height greater than 3 mm")
+        elif twice(offset) >= min(
+                exact_fraction(page.width_mm),
+                exact_fraction(page.height_mm)):
             raise ValidationError(
                 "line offset makes the stitch line geometrically inoperable")
 
@@ -127,15 +152,22 @@ class StitchLine:
         radius = finite_decimal(radius_mm, "line radius")
         if radius < 0:
             raise ValidationError("line radius must be greater than or equal to zero")
+        if parsed_shape is SewingShape.SIDES and radius != 0:
+            raise ValidationError(
+                "line radius is not supported for side sewing lines")
         line_width = exact_fraction(page.width_mm) - twice(offset)
         line_height = exact_fraction(page.height_mm) - twice(offset)
-        if exact_fraction(radius) * 2 > min(line_width, line_height):
+        if (
+            parsed_shape is SewingShape.RECTANGLE
+            and exact_fraction(radius) * 2 > min(line_width, line_height)
+        ):
             raise ValidationError("line radius exceeds half of the shorter line side")
 
         self.offset_mm = offset
         self.style = parsed_style
         self.thickness = parsed_thickness
         self.radius_mm = radius
+        self.shape = parsed_shape
 
 
 class CutLine:
@@ -153,9 +185,43 @@ class CutLine:
         self.radius_mm = radius
 
 
+class HoleSettings:
+    def __init__(self, page: PageDimensions,
+                 diameter_mm: Number = Decimal("2.5"),
+                 offset_mm: Number = Decimal("3.25")):
+        if page.width_mm == page.height_mm:
+            raise ValidationError(
+                "hole orientation is not defined for a square page")
+        diameter = finite_decimal(diameter_mm, "hole diameter")
+        offset = finite_decimal(offset_mm, "hole offset")
+        if diameter <= 0:
+            raise ValidationError("hole diameter must be greater than zero")
+        if offset < 0:
+            raise ValidationError(
+                "hole offset must be greater than or equal to zero")
+        if exact_fraction(offset) < exact_fraction(diameter) / 2:
+            raise ValidationError(
+                "hole offset must leave the whole circle inside the page")
+        if exact_fraction(offset) * 2 + exact_fraction(diameter) > min(
+                exact_fraction(page.width_mm),
+                exact_fraction(page.height_mm)):
+            raise ValidationError(
+                "holes do not fit on the shorter page side")
+        self.diameter_mm = diameter
+        self.offset_mm = offset
+
+
+class CenterLine:
+    pass
+
+
 class CreatePageRequest:
     def __init__(self, page: PageDimensions, stitch_line: StitchLine,
-                 cut_line: CutLine = None):
+                 cut_line: CutLine = None,
+                 holes: HoleSettings = None,
+                 center_line: CenterLine = None):
         self.page = page
         self.stitch_line = stitch_line
         self.cut_line = cut_line
+        self.holes = holes
+        self.center_line = center_line

@@ -1,6 +1,6 @@
 from typing import Optional
 
-from agent_coreltool.domain.page import LineStyle
+from agent_coreltool.domain.page import LineStyle, SewingShape
 from agent_coreltool.ports.document_creation import (
     CreationOutcome,
     CreationState,
@@ -70,41 +70,103 @@ class CorelDrawDocumentCreation:
             if layer is None:
                 layer = document.ActiveLayer
 
-            shape = layer.CreateRectangle2(
-                page_x + offset_mm,
-                page_y + offset_mm,
-                line_width_mm,
-                line_height_mm,
-                radius_mm,
-                radius_mm,
-                radius_mm,
-                radius_mm,
+            if line.shape is SewingShape.SIDES:
+                left_x = page_x + offset_mm
+                right_x = page_x + width_mm - offset_mm
+                line_y = page_y + 1.5
+                line_height = height_mm - 3.0
+                for name, x in (
+                    ("SEWING_LINE_LEFT", left_x),
+                    ("SEWING_LINE_RIGHT", right_x),
+                ):
+                    shape = layer.CreateLineSegment(
+                        x, line_y, x, line_y + line_height
+                    )
+                    self._configure_sewing_outline(
+                        application, shape, line
+                    )
+                    shape.Name = name
+            else:
+                shape = layer.CreateRectangle2(
+                    page_x + offset_mm,
+                    page_y + offset_mm,
+                    line_width_mm,
+                    line_height_mm,
+                    radius_mm,
+                    radius_mm,
+                    radius_mm,
+                    radius_mm,
+                )
+                self._configure_sewing_outline(
+                    application, shape, line
+                )
+                shape.Name = "SEWING_LINE"
+
+            self._create_parallel_dimensions(
+                application,
+                layer,
+                page_x,
+                page_y,
+                width_mm,
+                height_mm,
             )
 
-            outline = shape.Outline
-            if line.style is LineStyle.DASHED:
-                outline.Style = application.CreateOutlineStyle(
-                    2,
-                    1.0,
-                    1.0,
+            if request.center_line is not None:
+                center_shape = layer.CreateLineSegment(
+                    page_x,
+                    page_y + height_mm / 2.0,
+                    page_x + width_mm,
+                    page_y + height_mm / 2.0,
                 )
-            else:
-                outline.Style = application.CreateOutlineStyle(1, 1.0)
+                self._configure_black_hairline(
+                    application,
+                    center_shape,
+                    dashed=True,
+                )
+                center_shape.Name = "CENTER_LINE"
 
-            if line.thickness.is_hairline:
-                outline.Width = CDR_HAIRLINE
-            else:
-                outline.Width = float(line.thickness.value_mm)
-
-            fill = getattr(shape, "Fill", None)
-            if fill is not None:
-                apply_no_fill = getattr(fill, "ApplyNoFill", None)
-                if apply_no_fill is not None:
+            if request.holes is not None:
+                diameter_mm = float(request.holes.diameter_mm)
+                hole_offset_mm = float(request.holes.offset_mm)
+                if width_mm < height_mm:
+                    hole_positions = (
+                        (page_x + hole_offset_mm - diameter_mm / 2.0,
+                         page_y + height_mm / 2.0 - diameter_mm / 2.0,
+                         "HOLE_LEFT"),
+                        (page_x + width_mm - hole_offset_mm - diameter_mm / 2.0,
+                         page_y + height_mm / 2.0 - diameter_mm / 2.0,
+                         "HOLE_RIGHT"),
+                    )
+                else:
+                    hole_positions = (
+                        (page_x + width_mm / 2.0 - diameter_mm / 2.0,
+                         page_y + hole_offset_mm - diameter_mm / 2.0,
+                         "HOLE_BOTTOM"),
+                        (page_x + width_mm / 2.0 - diameter_mm / 2.0,
+                         page_y + height_mm - hole_offset_mm - diameter_mm / 2.0,
+                         "HOLE_TOP"),
+                    )
+                for hole_x, hole_y, hole_name in hole_positions:
+                    hole_shape = layer.CreateEllipse2(
+                        hole_x,
+                        hole_y,
+                        diameter_mm,
+                        diameter_mm,
+                    )
+                    self._configure_black_hairline(
+                        application,
+                        hole_shape,
+                        dashed=False,
+                    )
+                    hole_fill = getattr(hole_shape, "Fill", None)
+                    if hole_fill is None:
+                        raise AttributeError("hole shape exposes no Fill interface")
+                    apply_no_fill = getattr(hole_fill, "ApplyNoFill", None)
+                    if apply_no_fill is None:
+                        raise AttributeError(
+                            "hole Fill interface exposes no ApplyNoFill")
                     apply_no_fill()
-            try:
-                shape.Name = "SEWING_LINE"
-            except Exception:
-                pass
+                    hole_shape.Name = hole_name
 
             cut_line = request.cut_line
             if cut_line is not None:
@@ -122,19 +184,16 @@ class CorelDrawDocumentCreation:
                 cut_outline = cut_shape.Outline
                 cut_outline.Style = application.CreateOutlineStyle(1, 1.0)
                 cut_outline.Width = CDR_HAIRLINE
-                try:
-                    cut_outline.Color.RGBAssign(255, 0, 0)
-                except Exception:
-                    pass
+                cut_outline.Color.RGBAssign(255, 0, 0)
                 cut_fill = getattr(cut_shape, "Fill", None)
-                if cut_fill is not None:
-                    apply_no_fill = getattr(cut_fill, "ApplyNoFill", None)
-                    if apply_no_fill is not None:
-                        apply_no_fill()
-                try:
-                    cut_shape.Name = "CUT_LINE"
-                except Exception:
-                    pass
+                if cut_fill is None:
+                    raise AttributeError("cut line exposes no Fill interface")
+                apply_no_fill = getattr(cut_fill, "ApplyNoFill", None)
+                if apply_no_fill is None:
+                    raise AttributeError(
+                        "cut line Fill interface exposes no ApplyNoFill")
+                apply_no_fill()
+                cut_shape.Name = "CUT_LINE"
         except Exception:
             document_id = self._document_id(
                 application,
@@ -174,6 +233,131 @@ class CorelDrawDocumentCreation:
             message,
             document_id,
         )
+
+    def _configure_sewing_outline(self, application, shape, line):
+        outline = shape.Outline
+        if line.style is LineStyle.DASHED:
+            outline.Style = application.CreateOutlineStyle(2, 11.0, 11.0)
+        else:
+            outline.Style = application.CreateOutlineStyle(1, 1.0)
+        if line.thickness.is_hairline:
+            outline.Width = CDR_HAIRLINE
+        else:
+            outline.Width = float(line.thickness.value_mm)
+        outline.Color.RGBAssign(0, 0, 0)
+        outline.LineJoin = 0
+        outline.MiterLimit = 5.0
+        outline.LineCaps = 0
+        outline.Justification = -1
+
+        fill = getattr(shape, "Fill", None)
+        if fill is None:
+            raise AttributeError("shape exposes no Fill interface")
+        apply_no_fill = getattr(fill, "ApplyNoFill", None)
+        if apply_no_fill is None:
+            raise AttributeError("shape Fill interface exposes no ApplyNoFill")
+        apply_no_fill()
+
+    def _configure_black_hairline(
+        self, application, shape, dashed=False
+    ):
+        outline = shape.Outline
+        if dashed:
+            outline.Style = application.CreateOutlineStyle(2, 11.0, 11.0)
+        else:
+            outline.Style = application.CreateOutlineStyle(1, 1.0)
+        outline.Width = CDR_HAIRLINE
+        outline.Color.RGBAssign(0, 0, 0)
+
+    def _create_parallel_dimensions(
+        self,
+        application,
+        layer,
+        page_x,
+        page_y,
+        width_mm,
+        height_mm,
+    ):
+        anchor = layer.CreateRectangle2(
+            page_x,
+            page_y,
+            width_mm,
+            height_mm,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        )
+        anchor_fill = getattr(anchor, "Fill", None)
+        if anchor_fill is not None:
+            apply_no_fill = getattr(anchor_fill, "ApplyNoFill", None)
+            if apply_no_fill is not None:
+                apply_no_fill()
+        try:
+            anchor.Outline.SetNoOutline()
+        except Exception:
+            pass
+        anchor.Name = "DIMENSION_ANCHOR"
+
+        snap_points = anchor.SnapPoints
+        bottom_left = snap_points.AddUserSnapPoint(page_x, page_y)
+        bottom_right = snap_points.AddUserSnapPoint(
+            page_x + width_mm,
+            page_y,
+        )
+        top_left = snap_points.AddUserSnapPoint(page_x, page_y + height_mm)
+
+        width_dimension = layer.CreateLinearDimension(
+            0,
+            bottom_left,
+            bottom_right,
+            True,
+            0.0,
+            page_y - 5.0,
+            0,
+            2,
+            True,
+            15,
+            2,
+            False,
+            False,
+            True,
+            "",
+            "",
+            CDR_HAIRLINE,
+            None,
+            None,
+            "Arial",
+            6,
+            None,
+        )
+        width_dimension.Name = "DIMENSION_WIDTH"
+
+        height_dimension = layer.CreateLinearDimension(
+            1,
+            bottom_left,
+            top_left,
+            True,
+            page_x - 5.0,
+            0.0,
+            0,
+            2,
+            True,
+            15,
+            2,
+            False,
+            False,
+            True,
+            "",
+            "",
+            CDR_HAIRLINE,
+            None,
+            None,
+            "Arial",
+            6,
+            None,
+        )
+        height_dimension.Name = "DIMENSION_HEIGHT"
 
     @staticmethod
     def _document_names(application) -> Optional[set]:

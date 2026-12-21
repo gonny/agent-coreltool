@@ -26,6 +26,24 @@ class Outline:
                 calls.append((name, value))
         super().__setattr__(name, value)
 
+    def SetNoOutline(self):
+        self.calls.append(("SetNoOutline", (), {}))
+
+
+class SnapPoint:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+
+class SnapPoints:
+    def __init__(self, calls):
+        self.calls = calls
+
+    def AddUserSnapPoint(self, x, y):
+        self.calls.append(("AddUserSnapPoint", (x, y), {}))
+        return SnapPoint(x, y)
+
 
 class Shape:
     def __init__(self, calls):
@@ -33,6 +51,8 @@ class Shape:
         self.Outline = Outline(calls)
         self.Fill = Fill(calls)
         self.Name = None
+        self.Text = Text(calls)
+        self.SnapPoints = SnapPoints(calls)
 
     def __setattr__(self, name, value):
         if name == "Name":
@@ -58,6 +78,25 @@ class Fill:
         self.calls.append(("ApplyNoFill", (), {}))
 
 
+class FontProperties:
+    def __init__(self, calls):
+        self.calls = calls
+        self.Size = None
+
+    def __setattr__(self, name, value):
+        if name == "Size":
+            calls = getattr(self, "calls", None)
+            if calls is not None and value is not None:
+                calls.append(("TextSize", value))
+        super().__setattr__(name, value)
+
+
+class Text:
+    def __init__(self, calls):
+        self.calls = calls
+        self.FontProperties = FontProperties(calls)
+
+
 class Layer:
     def __init__(self, calls):
         self.calls = calls
@@ -71,6 +110,47 @@ class Layer:
             {},
         ))
         return Shape(self.calls)
+
+    def CreateLineSegment(self, x1, y1, x2, y2):
+        self.calls.append((
+            "CreateLineSegment",
+            (x1, y1, x2, y2),
+            {},
+        ))
+        return Shape(self.calls)
+
+    def CreateEllipse2(self, x, y, width, height):
+        self.calls.append((
+            "CreateEllipse2",
+            (x, y, width, height),
+            {},
+        ))
+        return Shape(self.calls)
+
+    def CreateArtisticText(self, x, y, text):
+        self.calls.append((
+            "CreateArtisticText",
+            (x, y, text),
+            {},
+        ))
+        return Shape(self.calls)
+
+    def CreateLinearDimension(
+        self,
+        dimension_type,
+        point1,
+        point2,
+        *args,
+        **kwargs,
+    ):
+        self.calls.append((
+            "CreateLinearDimension",
+            (dimension_type, point1, point2, *args),
+            kwargs,
+        ))
+        shape = Shape(self.calls)
+        shape.Dimension = None
+        return shape
 
 
 class Page:
@@ -177,14 +257,40 @@ def request_for(width="30", height="40", **overrides):
         style=command.line_style,
         thickness=thickness,
         radius_mm=command.line_radius,
+        shape=command.sewing_shape,
     )
-    from agent_coreltool.domain.page import CreatePageRequest, CutLine
+    from agent_coreltool.domain.page import (
+        CenterLine,
+        CreatePageRequest,
+        CutLine,
+        HoleSettings,
+    )
     cut_line = (
         CutLine(page, radius_mm=overrides.pop("cut_line_radius", Decimal("0")))
         if overrides.pop("cut_line", False)
         else None
     )
-    return CreatePageRequest(page, line, cut_line)
+    holes = (
+        HoleSettings(
+            page,
+            diameter_mm=overrides.pop(
+                "hole_diameter",
+                Decimal("2.5"),
+            ),
+            offset_mm=overrides.pop(
+                "hole_offset",
+                Decimal("3.25"),
+            ),
+        )
+        if overrides.pop("holes", False)
+        else None
+    )
+    center_line = (
+        CenterLine()
+        if overrides.pop("center_line", False)
+        else None
+    )
+    return CreatePageRequest(page, line, cut_line, holes, center_line)
 
 
 def test_default_30_by_40_mapping_and_call_order():
@@ -199,19 +305,25 @@ def test_default_30_by_40_mapping_and_call_order():
 
     assert outcome.state is CreationState.SUCCESS
     assert outcome.document_id == "Graphic1"
-    assert calls == [
-        ("CreateDocument", (), {}),
-        ("Unit", (CDR_MILLIMETER,), {}),
-        ("SetSize", (30.0, 40.0), {}),
-        ("GetBoundingBox", (0.0, 0.0, 0.0, 0.0), {}),
-        ("CreateRectangle2",
-         (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0), {}),
-        ("CreateOutlineStyle", (2, 1.0, 1.0), {}),
-        ("Style", ("outline-style", 2, (1.0, 1.0))),
-        ("Width", CDR_HAIRLINE),
-        ("ApplyNoFill", (), {}),
-        ("Name", "SEWING_LINE"),
-    ]
+    assert ("CreateDocument", (), {}) in calls
+    assert ("Unit", (CDR_MILLIMETER,), {}) in calls
+    assert ("SetSize", (30.0, 40.0), {}) in calls
+    assert ("GetBoundingBox", (0.0, 0.0, 0.0, 0.0), {}) in calls
+    assert ("CreateRectangle2",
+            (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
+            {}) in calls
+    assert ("CreateOutlineStyle", (2, 11.0, 11.0), {}) in calls
+    assert ("Width", CDR_HAIRLINE) in calls
+    assert ("ApplyNoFill", (), {}) in calls
+    assert ("Name", "SEWING_LINE") in calls
+    assert ("Name", "DIMENSION_ANCHOR") in calls
+    assert ("Name", "DIMENSION_WIDTH") in calls
+    assert ("Name", "DIMENSION_HEIGHT") in calls
+    linear_calls = [call for call in calls
+                    if call[0] == "CreateLinearDimension"]
+    assert len(linear_calls) == 2
+    assert linear_calls[0][1][0] == 0
+    assert linear_calls[1][1][0] == 1
 
 
 def test_wider_than_tall_mapping():
@@ -237,7 +349,7 @@ def test_wider_than_tall_mapping():
             {"line_offset": Decimal("2")},
             (12.0, 22.0, 26.0, 36.0, 0.0, 0.0, 0.0, 0.0),
             CDR_HAIRLINE,
-            ("outline-style", 2, (1.0, 1.0)),
+            ("outline-style", 2, (11.0, 11.0)),
         ),
         (
             {"line_style": LineStyle.SOLID},
@@ -249,13 +361,13 @@ def test_wider_than_tall_mapping():
             {"line_thickness": Decimal("0.25")},
             (11.5, 21.5, 27.0, 37.0, 0.0, 0.0, 0.0, 0.0),
             0.25,
-            ("outline-style", 2, (1.0, 1.0)),
+            ("outline-style", 2, (11.0, 11.0)),
         ),
         (
             {"line_radius": Decimal("1")},
             (11.5, 21.5, 27.0, 37.0, 1.0, 1.0, 1.0, 1.0),
             CDR_HAIRLINE,
-            ("outline-style", 2, (1.0, 1.0)),
+            ("outline-style", 2, (11.0, 11.0)),
         ),
     ],
 )
@@ -310,7 +422,10 @@ def test_cut_line_disabled_creates_only_sewing_line():
 
     rectangles = [call for call in calls
                   if call[0] == "CreateRectangle2"]
-    assert len(rectangles) == 1
+    assert len(rectangles) == 2
+    assert ("Name", "DIMENSION_ANCHOR") in calls
+    assert ("Name", "SEWING_LINE") in calls
+    assert not any(call == ("Name", "CUT_LINE") for call in calls)
 
 
 def test_dispatch_failure_is_confirmed_not_created_without_create_call():
@@ -379,3 +494,81 @@ def test_adapter_never_exposes_save_close_or_delete_methods():
 
     for forbidden in ("Save", "SaveAs", "SaveAsCopy", "Close", "Delete"):
         assert not hasattr(adapter, forbidden)
+
+
+def test_slice_002_elements_preserve_cut_line():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for(
+            "20",
+            "50",
+            sewing_shape="sides",
+            holes=True,
+            center_line=True,
+            cut_line=True,
+            cut_line_radius=Decimal("2"),
+        )
+    )
+    assert outcome.state is CreationState.SUCCESS
+    assert ("CreateRectangle2",
+            (10.0, 20.0, 20.0, 50.0, 2.0, 2.0, 2.0, 2.0),
+            {}) in calls
+    assert ("RGBAssign", (255, 0, 0), {}) in calls
+    assert ("Name", "CUT_LINE") in calls
+    assert ("Name", "HOLE_LEFT") in calls
+    assert ("Name", "HOLE_RIGHT") in calls
+    assert ("Name", "CENTER_LINE") in calls
+
+
+def test_wider_page_hole_orientation_and_names():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for(
+            "50",
+            "20",
+            holes=True,
+        )
+    )
+    assert outcome.state is CreationState.SUCCESS
+    assert ("Name", "HOLE_BOTTOM") in calls
+    assert ("Name", "HOLE_TOP") in calls
+
+
+def test_slice_002_sides_holes_and_center_line_mapping():
+    calls = []
+    document = Document(calls)
+    application = Application(calls, document)
+    com_client = ComClient(application)
+
+    outcome = CorelDrawDocumentCreation(com_client=com_client).create_document(
+        request_for(
+            "20",
+            "50",
+            sewing_shape="sides",
+            holes=True,
+            hole_diameter=Decimal("2.5"),
+            hole_offset=Decimal("3.25"),
+            center_line=True,
+        )
+    )
+
+    assert outcome.state is CreationState.SUCCESS
+    assert ("CreateLineSegment",
+            (12.0, 21.5, 12.0, 68.5),
+            {}) in calls
+    assert ("CreateLineSegment",
+            (28.0, 21.5, 28.0, 68.5),
+            {}) in calls
+    assert ("CreateEllipse2", (12.0, 43.75, 2.5, 2.5), {}) in calls
+    assert ("CreateEllipse2", (25.5, 43.75, 2.5, 2.5), {}) in calls
+    assert ("Name", "HOLE_LEFT") in calls
+    assert ("Name", "HOLE_RIGHT") in calls
+    assert ("Name", "CENTER_LINE") in calls

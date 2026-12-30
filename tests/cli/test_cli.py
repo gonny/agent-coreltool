@@ -234,7 +234,7 @@ def test_slice_002_arguments_and_json_are_passed():
     assert code == 0
     request = fake.calls[0]
     assert request.stitch_line.shape.value == "sides"
-    assert request.stitch_line.offset_mm == Decimal("2")
+    assert request.stitch_line.offset_mm == Decimal("1.5")
     assert request.holes.diameter_mm == Decimal("2.5")
     assert request.holes.offset_mm == Decimal("3.25")
     assert request.center_line is not None
@@ -256,7 +256,7 @@ def test_slice_002_arguments_and_json_are_passed():
     request = fake.calls[0]
     assert request.holes is not None
     assert request.center_line is not None
-    assert request.stitch_line.offset_mm == Decimal("2")
+    assert request.stitch_line.offset_mm == Decimal("1.5")
 
 
 @pytest.mark.parametrize(
@@ -415,3 +415,60 @@ def test_default_adapter_on_windows_calls_com_adapter():
     assert code == 0
     assert payload["adapter"] == "coreldraw-com"
     assert len(fake_com.calls) == 1
+
+
+@pytest.mark.parametrize("args,piped", [
+    (["--width", "30", "--width=50", "--height", "40"], ""),
+    (["--width", "30", "--height", "40", "--line-offset", "1", "--line-offset", "2"], ""),
+    (["--width", "30", "--height", "40"], '{"width":50,"height":40}'),
+    (["--json", '{"width":30,"height":40}'], '{"width":50,"height":40}'),
+    (["--json", '{"width":30,"height":40}', "--json", '{"width":50,"height":40}'], ""),
+    (["--json", '{"width":30,"width":50,"height":40}'], ""),
+    (["--json"], '{"width":30,"width":50,"height":40}'),
+    (["--json", "-"], '{"width":30,"height":40,"height":50}'),
+    ([], '{"width":30,"height":40,"holes":true,"holes":false}'),
+])
+def test_ambiguous_input_never_calls_port(args, piped):
+    fake = FakeDocumentCreation()
+    code, payload, _ = run_cli(["create-page", "--fake", *args],
+                               stdin=piped, fake_adapter=fake)
+    assert (code, payload["state"], payload["document_id"]) == (2, "not_created", None)
+    assert fake.calls == []
+
+
+def test_argument_mode_does_not_read_terminal():
+    class Terminal:
+        def isatty(self):
+            return True
+
+        def read(self):
+            pytest.fail("unexpected terminal read")
+
+    assert main(["create-page", "--fake", "--width", "30", "--height", "40"],
+                stdin=Terminal(), stdout=io.StringIO()) == 0
+
+
+@pytest.mark.parametrize("args", [
+    ["--width", "3.0000000000000000001", "--height", "40"],
+    ["--json", '{"width":30,"height":3.0000000000000000001,"sewing_shape":"sides"}'],
+    ["--width", "30", "--height", "30.00000000000000001", "--holes"],
+    ["--width", "1e400", "--height", "40"],
+    ["--width", "30", "--height", "8", "--holes", "--hole-offset", "14.99999999999999999999",
+     "--hole-diameter", "1e-20"],
+    ["--width", "30", "--height", "40", "--line-thickness", "1e-400"],
+])
+def test_unrepresentable_geometry_never_calls_port(args):
+    fake = FakeDocumentCreation()
+    code, payload, _ = run_cli(["create-page", "--fake", *args], fake_adapter=fake)
+    assert (code, payload["state"], payload["document_id"]) == (2, "not_created", None)
+    assert fake.calls == []
+
+
+@pytest.mark.parametrize("shape", ["rectangle", "sides"])
+@pytest.mark.parametrize("width,code", [("2.999", 2), ("3", 2), ("3.001", 0)])
+def test_default_offset_boundary(shape, width, code):
+    fake = FakeDocumentCreation()
+    args = ["create-page", "--fake", "--width", width, "--height", "8",
+            "--sewing-shape", shape]
+    assert run_cli(args, fake_adapter=fake)[0] == code
+    assert len(fake.calls) == (1 if code == 0 else 0)

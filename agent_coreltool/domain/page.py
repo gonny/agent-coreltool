@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from fractions import Fraction
+from math import isfinite
 from typing import Union
 
 
@@ -46,7 +47,16 @@ def millimetres(value: Number, unit: Union[Unit, str], name: str) -> Decimal:
     return Decimal((sign, digits, exponent + 1))
 
 
+def drawing_number(value: Decimal) -> float:
+    number = float(value)
+    if not isfinite(number) or (value and not number):
+        raise ValidationError("measurement cannot be represented for drawing")
+    return number
+
+
 def exact_fraction(value: Decimal) -> Fraction:
+    # Avoid expanding exponents outside the drawing number range.
+    drawing_number(value)
     return Fraction(value)
 
 
@@ -103,7 +113,7 @@ class LineThickness:
 
 
 class StitchLine:
-    def __init__(self, page: PageDimensions, offset_mm: Number = Decimal("1.5"),
+    def __init__(self, page: PageDimensions, offset_mm: Number = None,
                  style: Union[LineStyle, str] = LineStyle.DASHED,
                  thickness: LineThickness = None,
                  radius_mm: Number = Decimal("0"),
@@ -117,7 +127,7 @@ class StitchLine:
                 raise ValidationError("unsupported sewing shape")
 
         if offset_mm is None:
-            offset_mm = Decimal("2") if parsed_shape is SewingShape.SIDES else Decimal("1.5")
+            offset_mm = Decimal("1.5")
         offset = finite_decimal(offset_mm, "line offset")
         if offset < 0:
             raise ValidationError("line offset must be greater than or equal to zero")
@@ -225,3 +235,33 @@ class CreatePageRequest:
         self.cut_line = cut_line
         self.holes = holes
         self.center_line = center_line
+        self._validate_drawing_geometry()
+
+    def _validate_drawing_geometry(self):
+        # Recheck the actual floating-point operations used for drawing.
+        width = drawing_number(self.page.width_mm)
+        height = drawing_number(self.page.height_mm)
+        line = self.stitch_line
+        offset = drawing_number(line.offset_mm)
+        if not line.thickness.is_hairline:
+            drawing_number(line.thickness.value_mm)
+        inner_width = width - 2 * offset
+        if line.shape is SewingShape.SIDES:
+            inner_height = height - 3
+        else:
+            inner_height = height - 2 * offset
+        if min(inner_width, inner_height) <= 0:
+            raise ValidationError("sewing geometry collapses at drawing precision")
+        if 2 * drawing_number(line.radius_mm) > min(inner_width, inner_height):
+            raise ValidationError("line radius exceeds drawing bounds")
+        if (self.cut_line and
+                2 * drawing_number(self.cut_line.radius_mm) > min(width, height)):
+            raise ValidationError("cut radius exceeds drawing bounds")
+        if self.holes:
+            diameter = drawing_number(self.holes.diameter_mm)
+            inset = drawing_number(self.holes.offset_mm)
+            radius = diameter / 2
+            if (width == height or radius == 0 or inset < radius
+                    or max(width, height) - 2 * inset <= 0
+                    or 2 * inset + diameter > max(width, height)):
+                raise ValidationError("hole geometry collapses at drawing precision")

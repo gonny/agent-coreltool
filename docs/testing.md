@@ -103,3 +103,12 @@ Pokud budou vybrány vývojové extra v `pyproject.toml`, jejich instalace bude 
 - Rychlé testy spouští automatizace; obvyklý uživatelský vstup je jen licencovaný integrační test, případně ruční schválení tohoto kroku.
 - Přeskakovaný test není zelený výsledek. Každé vynechání musí mít důvod a vlastníka.
 - Pokud pozdější slice vyžaduje integrační soubory, vytvářejí se v dočasném prostoru; test po sobě bezpečně uklidí vlastní artefakty, nikoli cizí soubory. První slice souborový výstup nevytváří.
+
+
+## Kontroly po revizi PR #22
+
+Rychlá sada pro PR používá Python 3.13 na Linuxu a vynechává značku `corel_integration`. Zahrnuje průchod z CLI přes aplikační vrstvu do skutečného adaptéru s falešným COM. Kontroluje i neúspěšné skrytí kotvy, zachování cizího dokumentu a přesnost vstupů podle [ADR-0016](adr/0016-odsazeni-a-kontroly.md).
+
+Na licencovaném Windows ověřte také skutečný text kót včetně desetinné čárky, jeho umístění mimo stránku a vlastnosti čar. Testy ponechávají nové dokumenty otevřené bez uložení. Vizuální potvrzení je na člověku. Zelená rychlá sada tento běh ani potvrzení nedokládá.
+
+Použité vlastnosti CorelDRAW 2024 popisují [Dimension](https://community.coreldraw.com/sdk/api/draw/25/c/dimension), [DimensionLinear](https://community.coreldraw.com/sdk/api/draw/25/c/dimensionlinear), [Rectangle](https://community.coreldraw.com/sdk/api/draw/25/c/rectangle) a [OutlineStyle](https://community.coreldraw.com/sdk/api/draw/25/c/outlinestyle).

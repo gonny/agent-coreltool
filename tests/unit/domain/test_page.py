@@ -107,7 +107,8 @@ def test_side_sewing_default_and_geometry_validation():
         shape=SewingShape.SIDES,
     )
     assert line.shape is SewingShape.SIDES
-    assert line.offset_mm == Decimal("2")
+    assert line.offset_mm == Decimal("1.5")
+    assert StitchLine(page, shape=SewingShape.SIDES).offset_mm == line.offset_mm
 
     wide_line = StitchLine(
         PageDimensions("100", "20"),
@@ -159,3 +160,19 @@ def test_holes_can_touch_each_other_and_page_edges(width, height):
 def test_holes_must_fit_on_both_axes(width, height):
     with pytest.raises(ValidationError):
         HoleSettings(PageDimensions(width, height))
+
+
+@pytest.mark.parametrize("portrait", [True, False])
+@pytest.mark.parametrize("long,short,inset,valid", [
+    ("10.99", "5", "4", False), ("11", "5", "4", True), ("11.01", "5", "4", True),
+    ("20", "2.99", "4", False), ("20", "3", "4", True), ("20", "3.01", "4", True),
+    ("20", "5", "1.49", False), ("20", "5", "1.5", True), ("20", "5", "1.51", True),
+])
+def test_custom_hole_boundaries(portrait, long, short, inset, valid):
+    page = PageDimensions(short, long) if portrait else PageDimensions(long, short)
+    if valid:
+        holes = HoleSettings(page, diameter_mm="3", offset_mm=inset)
+        assert holes.diameter_mm == 3 and holes.offset_mm == Decimal(inset)
+    else:
+        with pytest.raises(ValidationError):
+            HoleSettings(page, diameter_mm="3", offset_mm=inset)

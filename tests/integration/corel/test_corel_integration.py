@@ -58,6 +58,8 @@ def test_real_30_by_40_document_and_no_save(corel_client):
     assert abs(shape.SizeHeight - 37.0) <= 0.01
     assert_hairline(shape)
     assert_stitch_line_offset(shape, page, 1.5)
+    assert_dimensions(page)
+    assert_default_shapes(page)
 
 
 @pytest.mark.parametrize(
@@ -107,6 +109,14 @@ def test_real_individual_line_override(
         Decimal(str(shape.SizeHeight))
         - (Decimal("40") - Decimal("2") * offset)
     ) <= Decimal("0.01")
+    assert_stitch_line_offset(shape, document.ActivePage, float(offset))
+    if thickness is None:
+        assert_hairline(shape)
+    else:
+        assert shape.Outline.Width == pytest.approx(float(thickness), abs=0.01)
+    assert_stroke(shape, style)
+    assert_radius(shape, float(radius))
+    assert shape.Fill.Type == 0
 
 
 def test_real_wider_than_tall_document_without_save(corel_client):
@@ -131,6 +141,8 @@ def test_real_wider_than_tall_document_without_save(corel_client):
     shape = find_shape_by_name(page, "SEWING_LINE")
     assert shape is not None
     assert_stitch_line_offset(shape, page, 1.5)
+    assert_dimensions(page)
+    assert_default_shapes(page)
 
 
 def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
@@ -157,29 +169,15 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
 
     application = corel_client.Dispatch("CorelDRAW.Application")
     page = application.ActiveDocument.ActivePage
-    width_dimension = find_shape_by_name(page, "DIMENSION_WIDTH")
-    height_dimension = find_shape_by_name(page, "DIMENSION_HEIGHT")
+    assert_dimensions(page)
     bottom_hole = find_shape_by_name(page, "HOLE_BOTTOM")
     top_hole = find_shape_by_name(page, "HOLE_TOP")
     center_line = find_shape_by_name(page, "CENTER_LINE")
     left_sewing = find_shape_by_name(page, "SEWING_LINE_LEFT")
     right_sewing = find_shape_by_name(page, "SEWING_LINE_RIGHT")
 
-    assert width_dimension is not None
-    assert height_dimension is not None
-    assert bottom_hole is not None
-    assert top_hole is not None
-    assert center_line is not None
-    assert left_sewing is not None
-    assert right_sewing is not None
-    assert width_dimension.Dimension.Linear.Units == 15
-    assert height_dimension.Dimension.Linear.Units == 15
-    width_text_shape = width_dimension.Dimension.TextShape
-    height_text_shape = height_dimension.Dimension.TextShape
-    assert width_text_shape is not None
-    assert height_text_shape is not None
-    assert abs(width_text_shape.Text.Story.Size - 6.0) <= 0.01
-    assert abs(height_text_shape.Text.Story.Size - 6.0) <= 0.01
+    for shape in (bottom_hole, top_hole):
+        assert_hole(shape)
 
     page_x, page_y, page_width, page_height = page.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
@@ -213,13 +211,16 @@ def test_real_slice_002_dimensions_holes_center_and_sides(corel_client):
     right_sewing_x, _, _, _ = right_sewing.GetBoundingBox(
         0.0, 0.0, 0.0, 0.0
     )
-    assert abs(left_sewing_x - (page_x + 2.0)) <= 0.01
-    assert abs(right_sewing_x - (page_x + page_width - 2.0)) <= 0.01
+    assert abs(left_sewing_x - (page_x + 1.5)) <= 0.01
+    assert abs(right_sewing_x - (page_x + page_width - 1.5)) <= 0.01
     assert abs(left_sewing_height - 47.0) <= 0.01
     assert abs(left_sewing_y - (page_y + 1.5)) <= 0.01
-    assert_fixed_dashes(left_sewing)
-    assert_fixed_dashes(right_sewing)
-    assert_fixed_dashes(center_line)
+    for shape in (left_sewing, right_sewing, center_line):
+        assert_hairline(shape)
+        assert_stroke(shape, "dashed")
+    assert right_sewing.SizeHeight == pytest.approx(47, abs=0.01)
+    assert right_sewing.GetBoundingBox(0., 0., 0., 0.)[1] == pytest.approx(page_y + 1.5, abs=0.01)
+    assert "SEWING_LINE" not in shape_names(page)
 
 
 def test_real_slice_002_holes_landscape_orientation(corel_client):
@@ -266,8 +267,9 @@ def test_real_slice_002_holes_landscape_orientation(corel_client):
     assert abs((page_x + page_width - (right_x + right_width / 2.0)) - 3.25) <= 0.01
     assert abs((left_y + left_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
     assert abs((right_y + right_height / 2.0) - (page_y + page_height / 2.0)) <= 0.01
-    assert_not_fixed_dashes(left_hole)
-    assert_not_fixed_dashes(right_hole)
+    assert_dimensions(page)
+    assert_hole(left_hole)
+    assert_hole(right_hole)
 
 
 def test_real_cut_line_enabled_and_disabled(corel_client):
@@ -293,7 +295,9 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     assert cut_shape.Name == "CUT_LINE"
     assert sewing_shape.Name == "SEWING_LINE"
     assert_hairline(cut_shape)
-    assert_not_fixed_dashes(cut_shape)
+    assert_stroke(cut_shape, "solid")
+    assert_radius(cut_shape, 2)
+    assert cut_shape.Fill.Type == 0
     assert cut_shape.Outline.Color.RGBRed == 255
     assert cut_shape.Outline.Color.RGBGreen == 0
     assert cut_shape.Outline.Color.RGBBlue == 0
@@ -315,7 +319,7 @@ def test_real_cut_line_enabled_and_disabled(corel_client):
     ).execute(CreatePageCommand("30", "40"))
     assert disabled.state is CreationState.SUCCESS
     page = application.ActiveDocument.ActivePage
-    assert find_shape_by_name(page, "SEWING_LINE").Name == "SEWING_LINE"
+    assert_default_shapes(page)
 
 
 def find_shape_by_name(page, name):
@@ -330,12 +334,65 @@ def assert_hairline(shape):
     assert abs(float(shape.Outline.Width) - 0.0762) <= 0.01
 
 
-def assert_fixed_dashes(shape):
-    assert shape.Outline.AdjustDashes == 2
+def shape_names(page):
+    return [page.Shapes.Item(i).Name for i in range(1, page.Shapes.Count + 1)]
 
 
-def assert_not_fixed_dashes(shape):
-    assert shape.Outline.AdjustDashes != 2
+def assert_default_shapes(page):
+    assert sorted(shape_names(page)) == [
+        "DIMENSION_ANCHOR", "DIMENSION_HEIGHT", "DIMENSION_WIDTH", "SEWING_LINE"
+    ]
+
+
+def assert_stroke(shape, style):
+    outline = shape.Outline
+    assert outline.Type != 0
+    pattern = outline.Style
+    if style == "dashed":
+        assert outline.AdjustDashes == 2
+        assert pattern.DashCount == 1
+        assert pattern.DashLength(1) == pytest.approx(11, abs=0.01)
+        assert pattern.GapLength(1) == pytest.approx(11, abs=0.01)
+    else:
+        assert outline.AdjustDashes != 2
+        assert all(pattern.GapLength(i) == 0 for i in range(1, pattern.DashCount + 1))
+
+
+def assert_radius(shape, radius):
+    rectangle = shape.Rectangle
+    for value in (rectangle.RadiusUpperLeft, rectangle.RadiusUpperRight,
+                  rectangle.RadiusLowerLeft, rectangle.RadiusLowerRight):
+        assert value == pytest.approx(radius, abs=0.01)
+
+
+def assert_hole(shape):
+    assert_hairline(shape)
+    assert_stroke(shape, "solid")
+    assert shape.Fill.Type == 0
+    color = shape.Outline.Color
+    assert (color.RGBRed, color.RGBGreen, color.RGBBlue) == (0, 0, 0)
+
+
+def assert_dimensions(page):
+    x, y, width, height = page.GetBoundingBox(0., 0., 0., 0.)
+    anchor = find_shape_by_name(page, "DIMENSION_ANCHOR")
+    assert anchor.Fill.Type == 0 and anchor.Outline.Type == 0
+    assert anchor.GetBoundingBox(0., 0., 0., 0.) == pytest.approx((x, y, width, height), abs=0.01)
+    for axis, name, size in [(0, "DIMENSION_WIDTH", width), (1, "DIMENSION_HEIGHT", height)]:
+        dimension = find_shape_by_name(page, name).Dimension
+        assert dimension.Linear.Type == axis
+        assert dimension.Linear.Units == 15
+        assert dimension.Linear.Style == 0
+        assert dimension.ShowUnits and dimension.Precision == 2
+        label = dimension.TextShape
+        story = label.Text.Story
+        assert story.Size == pytest.approx(6, abs=0.01)
+        assert "".join(story.Text.split()) == f"{size:.2f}mm".replace(".", ",")
+        tx, ty, tw, th = label.GetBoundingBox(0., 0., 0., 0.)
+        if axis == 0:
+            assert ty + th < y
+        else:
+            assert tx + tw < x
 
 
 def assert_stitch_line_offset(shape, page, offset):

@@ -19,5 +19,6 @@ ADR zaznamenávají důvody a neměnné hranice projektu. Změnu přijatého roz
 | [0013](0013-pr-a-odpovednost-vlastnika.md) | **Přijato:** změny do výchozí větve procházejí PR; za merge odpovídá vlastník, který jej provádí, pokud výslovně nepověří jiného. Nezávislé kontroly a lidské review zůstávají. |
 | [0014](0014-rozmery-z-konverzace.md) | **Přijato:** rozměry určuje operátor v konverzaci, profil není podmínkou; 30 × 40 mm je ověřovací příklad a výchozí linii lze operátorem změnit. Částečně nahrazuje ADR-0006/0009. |
 | [0015](0015-cli-json-ai-transport.md) | **Přijato:** CLI s JSON je první AI transport; MCP může být později tenká vrstva nad stejným případem použití. |
+| [0016](0016-odsazeni-a-kontroly.md) | **Přijato:** jednotné odsazení 1,5 mm a kontroly vytvoření stránky po PR #22. |
 
-ADR 0001–0015 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení jednotlivých ADR samo neznamená schválení celého slice 001 ani lidské review nebo merge; tyto kroky zůstávají předpokladem implementačního issue.
+ADR 0001–0016 zaznamenávají rozhodnutí dodaná či schválená vlastníkem. Schválení jednotlivých ADR samo neznamená schválení celého slice 001 ani lidské review nebo merge; tyto kroky zůstávají předpokladem implementačního issue.

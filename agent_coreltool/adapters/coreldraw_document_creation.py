@@ -76,6 +76,8 @@ class CorelDrawDocumentCreation:
                 right_x = page_x + width_mm - offset_mm
                 line_y = page_y + 1.5
                 line_height = height_mm - 3.0
+                if right_x <= left_x or line_y + line_height <= line_y:
+                    raise ValueError("side lines collapse at the page origin")
                 for name, x in (
                     ("SEWING_LINE_LEFT", left_x),
                     ("SEWING_LINE_RIGHT", right_x),
@@ -292,15 +294,8 @@ class CorelDrawDocumentCreation:
             0.0,
             0.0,
         )
-        anchor_fill = getattr(anchor, "Fill", None)
-        if anchor_fill is not None:
-            apply_no_fill = getattr(anchor_fill, "ApplyNoFill", None)
-            if apply_no_fill is not None:
-                apply_no_fill()
-        try:
-            anchor.Outline.SetNoOutline()
-        except Exception:
-            pass
+        anchor.Fill.ApplyNoFill()
+        anchor.Outline.SetNoOutline()
         anchor.Name = "DIMENSION_ANCHOR"
 
         snap_points = anchor.SnapPoints

@@ -202,11 +202,11 @@ class HoleSettings:
         if exact_fraction(offset) < exact_fraction(diameter) / 2:
             raise ValidationError(
                 "hole offset must leave the whole circle inside the page")
-        if exact_fraction(offset) * 2 + exact_fraction(diameter) > min(
-                exact_fraction(page.width_mm),
-                exact_fraction(page.height_mm)):
-            raise ValidationError(
-                "holes do not fit on the shorter page side")
+        short_side, long_side = sorted((page.width_mm, page.height_mm))
+        if diameter > short_side:
+            raise ValidationError("hole diameter exceeds the shorter page side")
+        if twice(offset) + exact_fraction(diameter) > exact_fraction(long_side):
+            raise ValidationError("holes do not fit along the longer page side")
         self.diameter_mm = diameter
         self.offset_mm = offset
 

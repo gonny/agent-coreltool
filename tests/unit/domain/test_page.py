@@ -145,3 +145,17 @@ def test_holes_defaults_and_invalid_parameters():
         HoleSettings(page, offset_mm="1")
     with pytest.raises(ValidationError):
         HoleSettings(PageDimensions("30", "30"))
+
+
+@pytest.mark.parametrize("width,height", [("9", "2.5"), ("2.5", "9")])
+def test_holes_can_touch_each_other_and_page_edges(width, height):
+    HoleSettings(PageDimensions(width, height))
+
+
+@pytest.mark.parametrize("width,height", [
+    ("30", "2.49"), ("2.49", "30"),  # Diameter exceeds the shorter side.
+    ("8.99", "8"), ("8", "8.99"),  # Circles overlap along the longer side.
+])
+def test_holes_must_fit_on_both_axes(width, height):
+    with pytest.raises(ValidationError):
+        HoleSettings(PageDimensions(width, height))

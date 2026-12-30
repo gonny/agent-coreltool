@@ -635,3 +635,19 @@ def test_fixed_dashes_are_set_for_dashed_sewing_and_center_only():
     assert adjust_indexes[0] < left_name_index < adjust_indexes[1]
     assert adjust_indexes[1] < right_name_index < adjust_indexes[2]
     assert adjust_indexes[2] < center_name_index
+
+
+@pytest.mark.parametrize("width,height,centers", [
+    ("30", "8", [(3.25, 4), (26.75, 4)]),
+    ("8", "30", [(4, 3.25), (4, 26.75)]),
+])
+def test_narrow_page_hole_centers(width, height, centers):
+    calls = []
+    client = ComClient(Application(calls, Document(calls)))
+    outcome = CorelDrawDocumentCreation(com_client=client).create_document(
+        request_for(width, height, holes=True)
+    )
+    assert outcome.state is CreationState.SUCCESS
+    # The fake page origin is (10, 20) mm.
+    for x, y in centers:
+        assert ("CreateEllipse2", (10 + x, 20 + y, 1.25, 1.25), {}) in calls

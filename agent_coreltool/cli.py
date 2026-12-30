@@ -15,6 +15,22 @@ class CLIInputError(ValueError):
     pass
 
 
+class SingleValue(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest) is not None:
+            raise CLIInputError(f"repeated option: {option_string}")
+        setattr(namespace, self.dest, values)
+
+
+def _unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise CLIInputError(f"duplicate JSON field: {key}")
+        result[key] = value
+    return result
+
+
 class JSONArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         raise CLIInputError(message)
@@ -28,6 +44,7 @@ def _load_json_object(text):
     try:
         value = json.loads(
             text,
+            object_pairs_hook=_unique_fields,
             parse_float=Decimal,
             parse_int=Decimal,
             parse_constant=_json_constant,
@@ -49,6 +66,7 @@ def _build_parser():
         "create-page",
         help="create a new unsaved CorelDRAW page",
     )
+    create_page.register("action", None, SingleValue)
     create_page.add_argument("--width")
     create_page.add_argument("--height")
     create_page.add_argument("--width-unit", choices=("mm", "cm"))
@@ -131,19 +149,14 @@ def _command_from_arguments(namespace):
         if namespace.sewing_shape is not None
         else SewingShape.RECTANGLE
     )
-    default_line_offset = (
-        "2" if sewing_shape is SewingShape.SIDES else "1.5"
-    )
     return CreatePageCommand(
         namespace.width,
         namespace.height,
         width_unit=namespace.width_unit or "mm",
         height_unit=namespace.height_unit or "mm",
-        line_offset=_decimal_value(
-            namespace.line_offset
-            if namespace.line_offset is not None
-            else default_line_offset,
-            "line_offset",
+        line_offset=(
+            _decimal_value(namespace.line_offset, "line_offset")
+            if namespace.line_offset is not None else None
         ),
         line_style=(
             LineStyle(namespace.line_style)
@@ -245,15 +258,15 @@ def _command_from_json(data):
     hole_offset = _decimal_value(
         data.get("hole_offset", "3.25"), "hole_offset"
     )
-    default_line_offset = "2" if sewing_shape == "sides" else "1.5"
 
     return CreatePageCommand(
         _decimal_value(data["width"], "width"),
         _decimal_value(data["height"], "height"),
         width_unit=width_unit,
         height_unit=height_unit,
-        line_offset=_decimal_value(
-            data.get("line_offset", default_line_offset), "line_offset"
+        line_offset=(
+            _decimal_value(data["line_offset"], "line_offset")
+            if "line_offset" in data else None
         ),
         line_style=LineStyle(line_style),
         line_thickness=line_thickness,
@@ -336,32 +349,19 @@ def main(argv=None, *, stdin=None, stdout=None, stderr=None,
             or bool(namespace.center_line)
             or namespace.sewing_shape is not None
         )
-        if (
-            namespace.json is None
-            and argument_mode
-            and namespace.width is None
-            and namespace.height is None
-        ):
-            stdin_text = stdin.read()
-            if stdin_text.strip():
-                raise CLIInputError(
-                    "JSON input cannot be combined with create-page arguments"
-                )
+        # Never read a terminal to probe for a second source.
+        if argument_mode and namespace.json is not None:
+            raise CLIInputError("JSON input cannot be combined with create-page arguments")
+        if argument_mode or namespace.json not in (None, "-"):
+            if stdin is not None and not stdin.isatty() and stdin.read().strip():
+                raise CLIInputError("JSON input cannot be combined with another source")
 
-        if namespace.json is not None:
-            if argument_mode:
-                raise CLIInputError(
-                    "JSON input cannot be combined with create-page arguments"
-                )
-            if namespace.json == "-":
-                text = stdin.read()
-            else:
-                text = namespace.json
-            command = _command_from_json(_load_json_object(text))
-        elif argument_mode:
+        if argument_mode:
             command = _command_from_arguments(namespace)
         else:
-            text = stdin.read()
+            text = namespace.json
+            if text in (None, "-"):
+                text = stdin.read() if stdin is not None else ""
             if not text.strip():
                 raise CLIInputError("width and height are required")
             command = _command_from_json(_load_json_object(text))

@@ -1,4 +1,7 @@
+import io
+import json
 from decimal import Decimal
+from unittest.mock import Mock
 
 import pytest
 
@@ -8,6 +11,7 @@ from agent_coreltool.adapters.coreldraw_document_creation import (
     CorelDrawDocumentCreation,
 )
 from agent_coreltool.application.create_page import CreatePageCommand
+from agent_coreltool.cli import main
 from agent_coreltool.domain.page import LineStyle
 from agent_coreltool.ports.document_creation import CreationState
 
@@ -28,6 +32,7 @@ class Outline:
         super().__setattr__(name, value)
 
     def SetNoOutline(self):
+        self.hidden = True
         self.calls.append(("SetNoOutline", (), {}))
 
 
@@ -68,6 +73,7 @@ class Color:
         self.calls = calls
 
     def RGBAssign(self, red, green, blue):
+        self.rgb = (red, green, blue)
         self.calls.append(("RGBAssign", (red, green, blue), {}))
 
 
@@ -76,6 +82,7 @@ class Fill:
         self.calls = calls
 
     def ApplyNoFill(self):
+        self.hidden = True
         self.calls.append(("ApplyNoFill", (), {}))
 
 
@@ -100,7 +107,14 @@ class Text:
 
 class Layer:
     def __init__(self, calls):
+        self.shapes = []
         self.calls = calls
+
+    def record_shape(self):
+        shape = Shape(self.calls)
+        shape.geometry = self.calls[-1][1]
+        self.shapes.append(shape)
+        return shape
 
     def CreateRectangle2(self, x, y, width, height,
                          radius_ul, radius_ur, radius_lr, radius_ll):
@@ -110,7 +124,7 @@ class Layer:
              radius_ul, radius_ur, radius_lr, radius_ll),
             {},
         ))
-        return Shape(self.calls)
+        return self.record_shape()
 
     def CreateLineSegment(self, x1, y1, x2, y2):
         self.calls.append((
@@ -118,7 +132,7 @@ class Layer:
             (x1, y1, x2, y2),
             {},
         ))
-        return Shape(self.calls)
+        return self.record_shape()
 
     def CreateEllipse2(self, center_x, center_y, radius_1, radius_2):
         self.calls.append((
@@ -126,7 +140,7 @@ class Layer:
             (center_x, center_y, radius_1, radius_2),
             {},
         ))
-        return Shape(self.calls)
+        return self.record_shape()
 
     def CreateArtisticText(self, x, y, text):
         self.calls.append((
@@ -134,7 +148,7 @@ class Layer:
             (x, y, text),
             {},
         ))
-        return Shape(self.calls)
+        return self.record_shape()
 
     def CreateLinearDimension(
         self,
@@ -149,7 +163,7 @@ class Layer:
             (dimension_type, point1, point2, *args),
             kwargs,
         ))
-        shape = Shape(self.calls)
+        shape = self.record_shape()
         shape.Dimension = None
         return shape
 
@@ -190,13 +204,16 @@ class Document:
 
 
 class Documents:
-    def __init__(self, document):
-        self.document = document
-        self.Count = 0
+    def __init__(self):
+        self.open = []
+
+    @property
+    def Count(self):
+        return len(self.open)
 
     def Item(self, index):
-        if index == 1 and self.document is not None:
-            return self.document
+        if 1 <= index <= self.Count:
+            return self.open[index - 1]
         raise IndexError("document not found")
 
 
@@ -206,13 +223,13 @@ class Application:
         self.document = document
         self.create_error = create_error
         self.Visible = None
-        self.Documents = Documents(document)
+        self.Documents = Documents()
 
     def CreateDocument(self):
         self.calls.append(("CreateDocument", (), {}))
         if self.create_error is not None:
             raise self.create_error
-        self.Documents.Count = 1
+        self.Documents.open.append(self.document)
         return self.document
 
     def CreateOutlineStyle(self, dash_dot_count, *lengths):
@@ -589,10 +606,10 @@ def test_slice_002_sides_holes_and_center_line_mapping():
 
     assert outcome.state is CreationState.SUCCESS
     assert ("CreateLineSegment",
-            (12.0, 21.5, 12.0, 68.5),
+            (11.5, 21.5, 11.5, 68.5),
             {}) in calls
     assert ("CreateLineSegment",
-            (28.0, 21.5, 28.0, 68.5),
+            (28.5, 21.5, 28.5, 68.5),
             {}) in calls
     assert ("CreateEllipse2", (20.0, 23.25, 1.25, 1.25), {}) in calls
     assert ("CreateEllipse2", (20.0, 66.75, 1.25, 1.25), {}) in calls
@@ -651,3 +668,139 @@ def test_narrow_page_hole_centers(width, height, centers):
     # The fake page origin is (10, 20) mm.
     for x, y in centers:
         assert ("CreateEllipse2", (10 + x, 20 + y, 1.25, 1.25), {}) in calls
+
+
+def run_com_cli(app, args):
+    output = io.StringIO()
+    adapter = CorelDrawDocumentCreation(com_client=ComClient(app))
+    code = main(["create-page", *args], platform="win32",
+                com_adapter_factory=lambda: adapter, stdin=io.StringIO(),
+                stdout=output, stderr=io.StringIO())
+    payload = json.loads(output.getvalue())
+    assert payload["adapter"] == "coreldraw-com"
+    return code, payload["state"], payload["document_id"]
+
+
+@pytest.mark.parametrize("width,height", [(30, 8), (8, 30)])
+def test_cli_to_com_shape_properties(width, height):
+    calls = []
+    doc = Document(calls)
+    app = Application(calls, doc)
+    args = ["--json", json.dumps(dict(
+        width=width, height=height, holes=True, hole_diameter=3, hole_offset=4,
+        center_line=True, cut_line=True, cut_line_radius=2,
+        line_offset=1, line_style="solid", line_thickness=0.25, line_radius=1,
+    ))]
+    assert run_com_cli(app, args) == (0, "success", "Graphic1")
+    created = doc.ActivePage.ActiveLayer.shapes
+    shapes = {shape.Name: shape for shape in created}
+    assert len(shapes) == len(created) == 8
+    sewing = shapes["SEWING_LINE"]
+    assert sewing.geometry == (11, 21, width - 2, height - 2, 1, 1, 1, 1)
+    assert sewing.Fill.hidden
+    outline = sewing.Outline
+    assert (outline.LineJoin, outline.MiterLimit, outline.LineCaps, outline.Justification) == (0, 5, 0, -1)
+    assert outline.Style == ("outline-style", 1, (1.0,))
+    assert outline.Width == 0.25 and outline.Color.rgb == (0, 0, 0)
+    anchor = shapes["DIMENSION_ANCHOR"]
+    assert anchor.geometry == (10, 20, width, height, 0, 0, 0, 0)
+    assert anchor.Outline.hidden and anchor.Fill.hidden
+    for name, kind, end, position in [
+        ("DIMENSION_WIDTH", 0, (10 + width, 20), (0, 15)),
+        ("DIMENSION_HEIGHT", 1, (10, 20 + height), (5, 0)),
+    ]:
+        dim = shapes[name].geometry
+        assert dim[0] == kind
+        assert (dim[1].x, dim[1].y) == (10, 20)
+        assert (dim[2].x, dim[2].y) == end
+        assert dim[3:10] == (True, *position, 0, 2, True, 15)
+        assert dim[20] == 6
+    center = shapes["CENTER_LINE"]
+    y = 20 + height / 2
+    assert center.geometry == (10, y, 10 + width, y)
+    assert center.Outline.AdjustDashes == 2
+    assert center.Outline.Style == ("outline-style", 1, (11, 11))
+    cut = shapes["CUT_LINE"]
+    assert cut.geometry == (10, 20, width, height, 2, 2, 2, 2)
+    assert cut.Fill.hidden and cut.Outline.Color.rgb == (255, 0, 0)
+    assert cut.Outline.Width == CDR_HAIRLINE
+    holes = ({"HOLE_LEFT": (14, 24), "HOLE_RIGHT": (36, 24)} if width > height
+             else {"HOLE_BOTTOM": (14, 24), "HOLE_TOP": (14, 46)})
+    for name, center in holes.items():
+        hole = shapes[name]
+        assert hole.geometry == (*center, 1.5, 1.5)
+        assert hole.Fill.hidden and hole.Outline.Color.rgb == (0, 0, 0)
+        assert hole.Outline.Width == CDR_HAIRLINE
+
+
+@pytest.mark.parametrize("offset,x", [([], 1.5), (["--line-offset", "2"], 2)])
+def test_cli_side_inset_is_independent_of_horizontal_offset(offset, x):
+    calls = []
+    doc = Document(calls)
+    args = ["--width", "30", "--height", "8", "--sewing-shape", "sides", *offset]
+    assert run_com_cli(Application(calls, doc), args) == (0, "success", "Graphic1")
+    shapes = {s.Name: s for s in doc.ActivePage.ActiveLayer.shapes}
+    assert shapes["SEWING_LINE_LEFT"].geometry == (10 + x, 21.5, 10 + x, 26.5)
+    assert shapes["SEWING_LINE_RIGHT"].geometry == (40 - x, 21.5, 40 - x, 26.5)
+    assert len(shapes) == 5
+
+
+@pytest.mark.parametrize("fault", ["outline", "fill", "missing_fill", "missing_method", "dimension"])
+@pytest.mark.parametrize("name,identity", [("Graphic1", "Graphic1"), ("Existing", None)])
+def test_cli_partial_preserves_open_documents(fault, name, identity):
+    calls = []
+    doc = Document(calls, name=name)
+    app = Application(calls, doc)
+    existing = Document([], name="Existing")
+    app.Documents.open.append(existing)
+    app.ActiveDocument = existing
+    for item in (doc, existing):
+        item.Save = Mock()
+        item.SaveAs = Mock()
+        item.Close = Mock()
+        item.Delete = Mock()
+    layer = doc.ActivePage.ActiveLayer
+    create = layer.CreateRectangle2
+
+    def rectangle(*args):
+        shape = create(*args)
+        if len(layer.shapes) == 2:  # anchor follows the sewing rectangle
+            if fault == "outline":
+                shape.Outline.SetNoOutline = Mock(side_effect=RuntimeError())
+            elif fault == "fill":
+                shape.Fill.ApplyNoFill = Mock(side_effect=RuntimeError())
+            elif fault == "missing_fill":
+                del shape.Fill
+            elif fault == "missing_method":
+                shape.Fill = object()
+        return shape
+
+    layer.CreateRectangle2 = rectangle
+    if fault == "dimension":
+        layer.CreateLinearDimension = Mock(side_effect=RuntimeError())
+    assert run_com_cli(app, ["--width", "30", "--height", "40"]) == (3, "partial", identity)
+    assert calls.count(("CreateDocument", (), {})) == 1
+    assert app.Documents.open == [existing, doc]
+    assert existing.Name == "Existing" and existing.Unit is None and existing.calls == []
+    assert len(layer.shapes) == 2
+    for item in (doc, existing):
+        for method in (item.Save, item.SaveAs, item.Close, item.Delete):
+            method.assert_not_called()
+
+
+@pytest.mark.parametrize("width,height", [("3.0000000000000004", "8"),
+                                          ("30", "3.0000000000000004")])
+def test_side_lines_collapsing_at_page_origin_leave_partial_document(width, height):
+    calls = []
+    doc = Document(calls)
+    args = ["--width", width, "--height", height, "--sewing-shape", "sides"]
+    assert run_com_cli(Application(calls, doc), args) == (3, "partial", "Graphic1")
+    assert doc.ActivePage.ActiveLayer.shapes == []
+
+
+def test_cli_create_failure_is_unknown_without_retry():
+    calls = []
+    app = Application(calls, create_error=RuntimeError())
+    app.Documents.open.append(Document([], name="Existing"))
+    assert run_com_cli(app, ["--width", "30", "--height", "40"]) == (3, "unknown", None)
+    assert calls == [("CreateDocument", (), {})]

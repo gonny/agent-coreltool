@@ -92,3 +92,9 @@ def test_fake_reports_not_created_partial_unknown_without_retry():
         outcome = CreatePageUseCase(fake).execute(CreatePageCommand("30", "40"))
         assert outcome.state is expected
         assert len(fake.calls) == 1
+
+
+def test_side_line_uses_same_default_as_rectangle():
+    fake = FakeDocumentCreation()
+    CreatePageUseCase(fake).execute(CreatePageCommand("30", "40", sewing_shape="sides"))
+    assert fake.calls[0].stitch_line.offset_mm == Decimal("1.5")

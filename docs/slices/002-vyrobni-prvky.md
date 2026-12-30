@@ -14,7 +14,7 @@ Dírky a center line jsou volitelné a výchozí vypnuté. Dírky mají průměr
 
 Center line je černá dashed hairline přes celou šířku stránky v polovině výšky. Vzor je přibližně `11 : 11`.
 
-Sewing line může být obdélník (`rectangle`, dosavadní výchozí) nebo dvě svislé linie (`sides`). Boční výchozí offset je `2 mm`, délka je výška stránky minus `3 mm`, centrovaná, takže končí `1,5 mm` od horní i dolní hrany. Výška musí být větší než `3 mm`; offset musí být geometricky proveditelný.
+Sewing line může být obdélník (`rectangle`, dosavadní výchozí) nebo dvě svislé linie (`sides`). Podle [ADR-0016](../adr/0016-odsazeni-a-kontroly.md) je výchozí odsazení obou tvarů `1,5 mm`. U bočních linií lze změnit vodorovné odsazení. Jejich délka je výška stránky minus `3 mm`, centrovaná, takže končí `1,5 mm` od horní i dolní hrany. Výška musí být větší než `3 mm`; offset musí být geometricky proveditelný.
 
 Sewing linie je černá hairline dashed, custom vzor `11 : 11` dílků. Outline se nastaví na miter corner join, miter limit `5,0`, butt line caps a středovanou pozici. Vzhled ověřuje vlastník vizuálně; automatické vizuální potvrzení se neprovádí.
 

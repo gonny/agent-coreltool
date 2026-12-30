@@ -42,6 +42,8 @@ python -m agent_coreltool create-page --width 20 --height 50 --sewing-shape side
 
 JSON ekvivalenty jsou `sewing_shape`, `holes`, `hole_diameter`, `hole_offset` a `center_line`.
 
+U bočních linií mění `--line-offset` pouze vodorovné odsazení. Konce zůstávají 1,5 mm od horní a dolní hrany. Použijte jediný zdroj vstupu. Neopakujte klíče JSON ani volby s hodnotou.
+
 Stejné zadání lze předat jako JSON objekt pomocí `--json` nebo stdin:
 
 ```text
@@ -49,7 +51,7 @@ python -m agent_coreltool create-page --fake --json '{"width":30,"height":40,"wi
 echo '{"width":30,"height":40,"line_offset":2,"line_style":"solid","cut_line":true,"cut_line_radius":2}' | python -m agent_coreltool create-page --fake
 ```
 
-Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, obdélníková linie s `line-offset=1.5 mm`, boční linie s `line-offset=2 mm`, `line-style=dashed`, `line-thickness=hairline`, `line-radius=0` a cut line vypnutá. Cut line zapne `--cut-line`; její radius nastavuje `--cut-line-radius` (výchozí `0` mm). JSON ekvivalenty jsou `cut_line` a `cut_line_radius`.
+Výchozí hodnoty jsou `width-unit=mm`, `height-unit=mm`, `line-offset=1.5 mm` pro oba tvary, `line-style=dashed`, `line-thickness=hairline`, `line-radius=0` a cut line vypnutá. Cut line zapne `--cut-line`; její radius nastavuje `--cut-line-radius` (výchozí `0` mm). JSON ekvivalenty jsou `cut_line` a `cut_line_radius`.
 
 Hairline se nastavení pomocí speciální konstanty CorelDRAW `cdrHairline`; číselná hodnota CorelDRAW 2024 je `0.0762` mm (762 desetin mikrometru). Zdrojem je oficiální API vlastnost [Outline.Width](https://community.coreldraw.com/sdk/api/draw/25/p/outline.width) a člen objektového modelu [Outline.SetPropertiesEx](https://community.coreldraw.com/sdk/api/draw/25/m/outline.setpropertiesex).
 
